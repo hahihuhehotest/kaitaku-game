@@ -604,7 +604,10 @@ function resetCommerceScreen() {
   document.getElementById("commerceOptions").hidden = false;
   document.getElementById("commerceResult").hidden = true;
   document.getElementById("finishCommerceButton").hidden = false;
-  document.getElementById("finishCommerceButtonTop").hidden = false;
+  // 上部のボタンはリストが長い資材集め部門・工房だけ。
+  // 調査部門はリストが無く、上下に並ぶと重複して見えるため出さない
+  document.getElementById("finishCommerceButtonTop").hidden =
+    commerceDeptMode === "survey";
 }
 
 // commerce 画面で選べる行動のボタンを作る（説明つき。部門モードごと）
@@ -672,7 +675,9 @@ function chooseCommerceOption(option) {
   resultBox.hidden = false;
 
   document.getElementById("finishCommerceButton").hidden = false;
-  document.getElementById("finishCommerceButtonTop").hidden = false;
+  // 上部のボタンはリストが長い資材集め部門・工房だけ（調査部門は重複回避）
+  document.getElementById("finishCommerceButtonTop").hidden =
+    commerceDeptMode === "survey";
 
   // 話・調査報告で地域の情報・調査が進み、候補の解放条件を新たに
   // 満たすことがあるので、リストを最新の状態に描き直す

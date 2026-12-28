@@ -579,12 +579,32 @@ const TELOP_GUIDES = {
   morning: "朝の行動を選んでください",
   cooking: "食堂でレシピを開発しましょう",
   market: "資源集め部門からの報告です",
-  commerce: "資材集め部門に来ています",
+  // commerce は部門モードで文言が変わるため getTelopGuide で分ける
   plaza: "広場に来ています",
   backAlley: "行商人が来ています",
   preparation: "派遣の準備をしましょう",
   tavern: "冒険者と会話し、派遣を決めましょう"
 };
+
+// その場面の案内文を返す（commerce は部門モードごと）
+function getTelopGuide(phaseName) {
+  if (phaseName === "commerce") {
+    if (
+      typeof commerceDeptMode !== "undefined" &&
+      commerceDeptMode === "survey"
+    ) {
+      return "調査部門に来ています";
+    }
+    if (
+      typeof commerceDeptMode !== "undefined" &&
+      commerceDeptMode === "workshop"
+    ) {
+      return "工房に来ています";
+    }
+    return "資材集め部門に来ています";
+  }
+  return TELOP_GUIDES[phaseName] || "";
+}
 
 function getTelopBucket(phaseName) {
   if (!telopBuckets[phaseName]) {
@@ -618,7 +638,7 @@ function renderTelop() {
   const items = getCurrentTelopItems();
 
   if (items.length === 0) {
-    textEl.textContent = TELOP_GUIDES[telopPhase || phase] || "";
+    textEl.textContent = getTelopGuide(telopPhase || phase);
   } else {
     if (telopIndex >= items.length) {
       telopIndex = 0;
