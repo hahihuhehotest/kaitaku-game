@@ -216,6 +216,12 @@ function createNewState() {
     selectedDispatchAdventurerIds: null,
     // 自動補充（40ターンごとの加入）を済ませた日（adventurer.js が管理する）
     autoJoinedDays: [],
+    // 周回のID（引き継ぎ登録が「登録した周回そのもの」か判別する。gacha.js）
+    runId: typeof createRunId === "function" ? createRunId() : null,
+    // ガチャ券を受け取り済みの評価マイルストーン数（gacha.js が管理する）
+    gachaTicketMilestonesClaimed: 0,
+    // この周回で引き継ぎ登録した冒険者のID（1周回1人。gacha.js が管理する）
+    carryoverRegisteredId: null,
     // 資源の在庫（食糧4種＋木材・鉄・石。meals.js が管理する）
     resources: Object.assign({}, INITIAL_RESOURCES),
     // 全員用メニューの設定（レシピIDか null、最大3種類。meals.js が管理する）
@@ -603,6 +609,30 @@ function normalizeState(saved) {
         );
       })
     : [];
+
+  // 周回のID（引き継ぎ登録の判別用。無い旧セーブではここで付ける。
+  // 保存されれば次回以降は同じIDになる）
+  result.runId =
+    typeof s.runId === "string" && s.runId !== ""
+      ? s.runId
+      : typeof createRunId === "function"
+        ? createRunId()
+        : null;
+
+  // ガチャ券を受け取り済みの評価マイルストーン数（gacha.js。
+  // 無い旧セーブでは0＝今の評価ぶんを次回チェックで受け取る）
+  result.gachaTicketMilestonesClaimed =
+    Number.isInteger(s.gachaTicketMilestonesClaimed) &&
+    s.gachaTicketMilestonesClaimed >= 0
+      ? s.gachaTicketMilestonesClaimed
+      : 0;
+
+  // この周回で引き継ぎ登録した冒険者のID（gacha.js。1周回1人）
+  result.carryoverRegisteredId =
+    typeof s.carryoverRegisteredId === "string" &&
+    s.carryoverRegisteredId !== ""
+      ? s.carryoverRegisteredId
+      : null;
 
   // 資源の在庫（無い旧セーブでは初期在庫。壊れた値は0に整える。meals.js）
   result.resources = {};
@@ -1378,6 +1408,13 @@ function applyRosterToGame(isNewGame) {
     state.rosterAdventurers.forEach(normalizeDrinkPreferences);
   }
 
+  // 引き継ぎ登録済みの冒険者を名簿へ入れる（gacha.js。第5段階）。
+  // 登録した周回そのものでは入らず、次周以降の未加入プールに入る。
+  // 固定コアなど加入済みの人は、その場でボーナスが付く
+  if (typeof injectCarryoverIntoRoster === "function") {
+    injectCarryoverIntoRoster(state.rosterAdventurers);
+  }
+
   adventurers = state.rosterAdventurers;
 }
 
@@ -1562,11 +1599,14 @@ function resetOwnedItems() {
   }
 }
 
-// セーブデータをすべて消して、最初からやり直す
+// セーブデータをすべて消して、最初からやり直す。
+// ガチャ券と引き継ぎ登録はプレイヤーデータ側（別キー。gacha.js）なので、
+// ここでは消さずに残す（周回リセットでも引き継がれる）
 function resetAllGame() {
   if (
     !confirm(
-      "セーブデータをすべて消して、最初からやり直します。よろしいですか？",
+      "セーブデータをすべて消して、最初からやり直します。" +
+        "ガチャ券と引き継ぎ登録は残ります。よろしいですか？",
     )
   ) {
     return;

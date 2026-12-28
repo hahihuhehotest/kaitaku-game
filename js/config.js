@@ -2305,6 +2305,41 @@ const REGION_INFO_BUY_GAINS = { info: 4, road: 3, place: 4, large: 3 };
 const REGION_INFO_BUY_DRAGON_GAIN = 3;
 const REGION_INFO_BUY_DRAGON_CHANCE = 0.4;
 
+// ===== ガチャ・引き継ぎ・評価による上限下限（第5段階）【仮置き】 =====
+// ガチャ券と引き継ぎ登録は周回をまたぐプレイヤーデータ側で管理する
+// （gacha.js。セーブとは別キーで、「最初からやり直す」でも消えない）。
+//
+// ガチャ券の入手：開拓団の評価が GACHA_TICKET_REPUTATION_STEP ごとに
+// 1枚（この周回で何枚分を受け取ったかは state.gachaTicketMilestonesClaimed
+// に記録し、二重に渡さない）。
+// 根拠：評価は派遣の節目・踏破・チェックポイント・地域解放・依頼で上がり、
+// 200ターンでおおむね150〜250程度になる想定。20ごとに1枚なら
+// 1周で約8〜12枚（目安の約10回）と合う。
+const GACHA_TICKET_REPUTATION_STEP = 20;
+
+// 評価による加入時の能力帯（4能力の合計）。
+// 評価が上がると上限が解放される。自動補充は下限が固定で
+// （弱い人も来る）、ガチャは下限も上がって下の方が出なくなる。
+// 加入時に能力合計が帯の外なら、能力の形（得意・苦手）を保ちながら
+// 帯の中へ寄せる（gacha.js の adjustAbilitiesToBand）。
+// minReputation の小さい順に並べ、該当する最後の行を使う。
+const JOIN_ABILITY_BANDS = [
+  { minReputation: 0,   autoMinSum: 140, gachaMinSum: 140, maxSum: 190 },
+  { minReputation: 40,  autoMinSum: 140, gachaMinSum: 155, maxSum: 200 },
+  { minReputation: 100, autoMinSum: 140, gachaMinSum: 170, maxSum: 215 },
+  { minReputation: 200, autoMinSum: 140, gachaMinSum: 185, maxSum: 230 },
+  { minReputation: 350, autoMinSum: 140, gachaMinSum: 200, maxSum: 245 }
+];
+
+// 引き継ぎ（ストック）ボーナス：登録1回分あたりの上乗せ【仮置き】。
+// 次周以降、その冒険者が加入したときに付く。同じ人を周回ごとに
+// 重ねて登録すれば回数分だけ積み上がる（集中強化）。
+// 能力は各能力へ一律、レベルとスタミナ上限も上げる（上限100で頭打ち）。
+// 評価帯の調整のあとに上乗せするので、帯の上限を超えてよい。
+const CARRYOVER_BONUS_ABILITY_PER_COUNT = 4;
+const CARRYOVER_BONUS_LEVEL_PER_COUNT = 1;
+const CARRYOVER_BONUS_STAMINA_PER_COUNT = 4;
+
 // ===== 冒険者の生成の設定 =====
 // 新しい周回を始めるときに、その周回用の冒険者名簿を生成する（generation.js）。
 // 名簿は「固定コア（今のマスターの冒険者）＋生成 GENERATED_COUNT 人」で、

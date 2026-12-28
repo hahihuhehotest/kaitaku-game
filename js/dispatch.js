@@ -108,9 +108,12 @@ function getAdventurerProgress(adventurerId) {
       totalDispatches: 0,
       awayUntilDay: 0,
       currentStamina: null,
-      level: 1,
-      exp: 0,
-      bossClearedPlaces: [],
+      // レベル・経験値・ボス突破記録は null にしておく。
+      // getLevelProgress が冒険者本体の写し（引き継ぎスナップショット等）
+      // から復元できるようにするため（1 / 0 / [] で作ると写しが潰れる）
+      level: null,
+      exp: null,
+      bossClearedPlaces: null,
     };
   }
 

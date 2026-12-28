@@ -115,6 +115,11 @@ function updateStatus() {
   syncTelopPhase();
   checkExpansionTelop();
 
+  // 評価の到達でガチャ券を渡す（gacha.js。二重渡しは state 側で防ぐ）
+  if (typeof checkGachaTicketMilestones === "function") {
+    checkGachaTicketMilestones();
+  }
+
   // 朝の行き先の「朝の行動に戻る」ボタンの表示をそろえる（morning.js）
   refreshMorningBackButtons();
 
@@ -790,7 +795,8 @@ const SHOP_INFO_TABS = [
   { key: "seasonings", label: "調味料" },
   { key: "drinks", label: "飲み物" },
   { key: "dishes", label: "料理" },
-  { key: "decorations", label: "製作物" }
+  { key: "decorations", label: "製作物" },
+  { key: "gacha", label: "ガチャ" }
 ];
 
 function createShopInfoBox(lines) {
@@ -841,6 +847,8 @@ function renderShopInfo() {
     buildShopDishesPanel(container);
   } else if (shopInfoTab === "decorations") {
     buildShopDecorationsPanel(container);
+  } else if (shopInfoTab === "gacha") {
+    buildShopGachaPanel(container);
   } else {
     buildShopScalePanel(container);
   }

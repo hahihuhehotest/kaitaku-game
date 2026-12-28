@@ -206,7 +206,13 @@ function checkAutoJoinAdventurers() {
     adventurers.forEach(function (adventurer) {
       if (joinedCount >= KAITAKU_AUTO_JOIN_COUNT) return;
       if (isAdventurerJoined(adventurer)) return;
-      adventurer.joined = true;
+      // 評価帯への能力調整と引き継ぎボーナスは gacha.js の共通処理。
+      // gacha.js が無い環境では従来どおり加入だけさせる
+      if (typeof joinAdventurer === "function") {
+        if (!joinAdventurer(adventurer, "auto")) return;
+      } else {
+        adventurer.joined = true;
+      }
       newlyJoined.push(adventurer);
       joinedCount++;
     });
