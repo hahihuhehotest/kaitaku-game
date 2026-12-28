@@ -1,0 +1,260 @@
+[
+  {
+    "id": "leon",
+    "name": "レオン",
+    "race": "人間",
+    "rank": "D",
+    "abilities": {
+      "stamina": 73,
+      "magic": 18,
+      "speed": 64,
+      "experience": 37
+    },
+    "level": 1,
+    "exp": 0,
+    "bossClearedPlaces": [],
+    "expeditionStamina": 62,
+    "personality": {
+      "bravery": "brave",
+      "judgment": "intuition"
+    },
+    "gender": "male",
+    "personalityType": "熱血漢",
+    "firstPerson": "俺",
+    "preferences": {
+      "dish": {
+        "main": {
+          "肉": 5,
+          "魚": 4,
+          "穀物": 3,
+          "野菜": -1
+        },
+        "richness": {
+          "こってり": 5,
+          "濃いめ": 4,
+          "普通": 3,
+          "あっさり": -1
+        },
+        "cooking": {
+          "焼き物": 5,
+          "汁物": 3,
+          "煮込み": 4,
+          "生": -2
+        },
+        "style": {
+          "豪快": 5,
+          "精緻": -1,
+          "素朴": 3,
+          "前衛的": -2
+        }
+      },
+      "drink": {
+        "type": {
+          "麦": 5,
+          "米": 3,
+          "果実": 3,
+          "その他": -1
+        },
+        "alcohol": {
+          "高": 5,
+          "普通": 4,
+          "低": -1,
+          "なし": -2
+        },
+        "smell": {
+          "芳醇": 5,
+          "穏やか": 3,
+          "軽快": 4,
+          "繊細": -1
+        },
+        "mouthfeel": {
+          "キレ": 5,
+          "コク": 4,
+          "ツヤ": 3,
+          "ピュア": -1
+        }
+      }
+    },
+    "purpose": "討伐依頼",
+    "impression": "討伐の話に興味があるようだ。",
+    "dialogue": "レオン「最近、北の街道に魔物が出るらしい。討伐依頼があれば受けてみたいな。」",
+    "specialPrefs": {
+      "love": [
+        "激辛"
+      ],
+      "hate": []
+    }
+  },
+  {
+    "id": "milia",
+    "name": "ミリア",
+    "race": "エルフ",
+    "rank": "E",
+    "abilities": {
+      "stamina": 27,
+      "magic": 83,
+      "speed": 54,
+      "experience": 34
+    },
+    "level": 1,
+    "exp": 0,
+    "bossClearedPlaces": [],
+    "expeditionStamina": 48,
+    "personality": {
+      "bravery": "cautious",
+      "judgment": "deliberation"
+    },
+    "gender": "female",
+    "personalityType": "冷静",
+    "firstPerson": "私",
+    "preferences": {
+      "dish": {
+        "main": {
+          "肉": -2,
+          "魚": 4,
+          "穀物": 5,
+          "野菜": 5
+        },
+        "richness": {
+          "こってり": -1,
+          "濃いめ": -1,
+          "普通": 3,
+          "あっさり": 5
+        },
+        "cooking": {
+          "焼き物": 3,
+          "汁物": 5,
+          "煮込み": 4,
+          "生": 4
+        },
+        "style": {
+          "豪快": -1,
+          "精緻": 5,
+          "素朴": 3,
+          "前衛的": 4
+        }
+      },
+      "drink": {
+        "type": {
+          "麦": 3,
+          "米": 4,
+          "果実": 5,
+          "その他": 3
+        },
+        "alcohol": {
+          "高": -2,
+          "普通": -1,
+          "低": 5,
+          "なし": 4
+        },
+        "smell": {
+          "芳醇": 5,
+          "穏やか": 4,
+          "軽快": 3,
+          "繊細": 5
+        },
+        "mouthfeel": {
+          "キレ": 3,
+          "コク": -1,
+          "ツヤ": 5,
+          "ピュア": 4
+        }
+      }
+    },
+    "purpose": "採取・植物",
+    "impression": "採取や植物の話に詳しそうだ。",
+    "dialogue": "ミリア「森の奥で珍しい薬草を見つけたの。採取の依頼があれば、ぜひ教えてほしいわ。」",
+    "specialPrefs": {
+      "love": [
+        "香草"
+      ],
+      "hate": []
+    }
+  },
+  {
+    "id": "garm",
+    "name": "ガルム",
+    "race": "ドワーフ",
+    "rank": "F",
+    "abilities": {
+      "stamina": 76,
+      "magic": 14,
+      "speed": 32,
+      "experience": 53
+    },
+    "level": 1,
+    "exp": 0,
+    "bossClearedPlaces": [],
+    "expeditionStamina": 64,
+    "personality": {
+      "bravery": "normal",
+      "judgment": "normal"
+    },
+    "gender": "male",
+    "personalityType": "温厚",
+    "firstPerson": "わし",
+    "preferences": {
+      "dish": {
+        "main": {
+          "肉": 5,
+          "魚": 3,
+          "穀物": 4,
+          "野菜": -1
+        },
+        "richness": {
+          "こってり": 4,
+          "濃いめ": 5,
+          "普通": 3,
+          "あっさり": -1
+        },
+        "cooking": {
+          "焼き物": 4,
+          "汁物": 3,
+          "煮込み": 5,
+          "生": -2
+        },
+        "style": {
+          "豪快": 4,
+          "精緻": -1,
+          "素朴": 5,
+          "前衛的": -2
+        }
+      },
+      "drink": {
+        "type": {
+          "麦": 5,
+          "米": 4,
+          "果実": -1,
+          "その他": -2
+        },
+        "alcohol": {
+          "高": 5,
+          "普通": 4,
+          "低": -1,
+          "なし": -2
+        },
+        "smell": {
+          "芳醇": 3,
+          "穏やか": 5,
+          "軽快": 3,
+          "繊細": -1
+        },
+        "mouthfeel": {
+          "キレ": 4,
+          "コク": 5,
+          "ツヤ": -1,
+          "ピュア": -2
+        }
+      }
+    },
+    "purpose": "酒・装備",
+    "impression": "飲み物や装備の話をしたそうだ。",
+    "dialogue": "ガルム「いい飲み物と頑丈な装備が欲しいな。装備の材料になる鉱石の話も歓迎だ。」",
+    "specialPrefs": {
+      "love": [
+        "山盛"
+      ],
+      "hate": []
+    }
+  }
+]
