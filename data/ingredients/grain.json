@@ -7,7 +7,8 @@
     "description": "寒い土地でも育つ丈夫な麦。香ばしく素朴な味わい",
     "acquisition": {
       "route": "initial"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "grain_002",
@@ -17,7 +18,8 @@
     "description": "山あいの棚田でわずかにとれる米。粒が大きく、ほのかに甘い",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "grain_003",
@@ -27,7 +29,8 @@
     "description": "素朴な味わいの大麦。煮ても焼いても腹にたまる",
     "acquisition": {
       "route": "market"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "grain_004",
@@ -39,7 +42,8 @@
       "route": "market",
       "area": "北",
       "minInfo": 30
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "grain_005",
@@ -51,7 +55,8 @@
       "route": "market",
       "area": "中央",
       "minInfo": 30
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "grain_006",
@@ -61,7 +66,8 @@
     "description": "火山灰の土で育つ麦。力強い風味を持つ",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "grain_007",
@@ -71,7 +77,8 @@
     "description": "北西の吹雪の峠で見つかる穀物。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "grain_008",
@@ -81,7 +88,8 @@
     "description": "北の静寂の雪原で見つかる穀物。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "grain_009",
@@ -91,7 +99,8 @@
     "description": "北東の噴煙の麓で見つかる穀物。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "grain_010",
@@ -101,7 +110,8 @@
     "description": "北東の黒土の丘陵で見つかる穀物。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "grain_011",
@@ -111,7 +121,8 @@
     "description": "西の瘴気の湿地で見つかる穀物。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "grain_012",
@@ -121,7 +132,8 @@
     "description": "中央のなだらかな尾根で見つかる穀物。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "grain_013",
@@ -132,7 +144,8 @@
     "fixedTag": "天然物",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "grain_014",
@@ -142,7 +155,8 @@
     "description": "東の木漏れ日の林で見つかる穀物。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "grain_015",
@@ -152,7 +166,8 @@
     "description": "東の大樹の根元で見つかる穀物。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "grain_016",
@@ -162,7 +177,8 @@
     "description": "南西の巨樹の森で見つかる穀物。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "grain_017",
@@ -172,7 +188,8 @@
     "description": "南西の大空洞で見つかる穀物。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "grain_018",
@@ -182,7 +199,8 @@
     "description": "南の浮かぶ小島で見つかる穀物。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "grain_019",
@@ -192,6 +210,7 @@
     "description": "南東の貝殻の砂浜で見つかる穀物。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "stamina"
   }
 ]

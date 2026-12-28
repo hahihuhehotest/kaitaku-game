@@ -7,7 +7,8 @@
     "description": "清流でよく獲れる身近な魚。淡白で食べやすい",
     "acquisition": {
       "route": "initial"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "fish_002",
@@ -17,7 +18,8 @@
     "description": "なかなか獲られない大型のマグロ",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "rainbow_scale_fish",
@@ -27,7 +29,8 @@
     "description": "鱗が虹色に光る珍しい魚。身は締まって上品な味。商会でのみ手に入る",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "fish_003",
@@ -37,7 +40,8 @@
     "description": "浜辺で獲れる小魚。丸ごと揚げると香ばしい",
     "acquisition": {
       "route": "market"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "fish_004",
@@ -49,7 +53,8 @@
       "route": "market",
       "area": "北西",
       "minInfo": 30
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "fish_005",
@@ -61,7 +66,8 @@
       "route": "market",
       "area": "西",
       "minInfo": 30
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "fish_006",
@@ -73,7 +79,8 @@
       "route": "market",
       "area": "南",
       "minInfo": 30
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "fish_007",
@@ -83,7 +90,8 @@
     "description": "凍てつく滝つぼに棲む岩魚。清らかな味わい",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "fish_008",
@@ -93,7 +101,8 @@
     "description": "潮騒の聞こえる浜で採れる貝。甘みのある身が詰まっている",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "fish_009",
@@ -103,7 +112,8 @@
     "description": "北西の氷河の湖で見つかる魚。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "fish_010",
@@ -113,7 +123,8 @@
     "description": "北の凍れる湖で見つかる魚。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "fish_011",
@@ -123,7 +134,8 @@
     "description": "北東の溶岩の河原で見つかる魚。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "fish_012",
@@ -133,7 +145,8 @@
     "description": "西の毒霧の沼で見つかる魚。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "fish_013",
@@ -143,7 +156,8 @@
     "description": "西の腐水の湖で見つかる魚。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "fish_014",
@@ -153,7 +167,8 @@
     "description": "東の清流の源流で見つかる魚。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "fish_015",
@@ -163,7 +178,8 @@
     "description": "南西の鍾乳の洞穴で見つかる魚。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "fish_016",
@@ -173,7 +189,8 @@
     "description": "南西の滝壺の淵で見つかる魚。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "fish_017",
@@ -183,7 +200,8 @@
     "description": "南の白砂の浜で見つかる魚。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "fish_018",
@@ -193,7 +211,8 @@
     "description": "南の潮だまりで見つかる魚。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "fish_019",
@@ -204,7 +223,8 @@
     "fixedTag": "珍味",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "fish_020",
@@ -214,6 +234,7 @@
     "description": "南東の干潟で見つかる魚。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "ability"
   }
 ]

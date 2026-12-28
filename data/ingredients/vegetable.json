@@ -7,7 +7,8 @@
     "description": "どこの畑でも育つ大ぶりの芋。ほくほくして腹持ちが良い",
     "acquisition": {
       "route": "initial"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "vegetable_002",
@@ -17,7 +18,8 @@
     "description": "月夜にだけ葉を開く珍しい野草。ほのかな苦みと香りがある",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "burst_chili",
@@ -28,7 +30,8 @@
     "fixedTag": "激辛",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "great_tree_fruit",
@@ -38,7 +41,8 @@
     "description": "常夏の密林の大樹に実る大きな実。濃厚な甘みと栄養がある。商会でのみ手に入る",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "sea_breeze_herb",
@@ -48,7 +52,8 @@
     "description": "浜辺に群生する、潮風の香りをまとった爽やかな葉",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "vegetable_003",
@@ -58,7 +63,8 @@
     "description": "畑で採れたての青菜。素朴で飽きのこない味",
     "acquisition": {
       "route": "market"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "vegetable_004",
@@ -70,7 +76,8 @@
       "route": "market",
       "area": "北東",
       "minInfo": 30
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "vegetable_005",
@@ -82,7 +89,8 @@
       "route": "market",
       "area": "東",
       "minInfo": 30
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "vegetable_006",
@@ -94,7 +102,8 @@
       "route": "market",
       "area": "南東",
       "minInfo": 30
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "vegetable_007",
@@ -105,7 +114,8 @@
     "fixedTag": "天然物",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "vegetable_008",
@@ -115,7 +125,8 @@
     "description": "北の雪庇の斜面で見つかる野菜。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "vegetable_009",
@@ -125,7 +136,8 @@
     "description": "北の霜の平原で見つかる野菜。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "vegetable_010",
@@ -136,7 +148,8 @@
     "fixedTag": "激辛",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "vegetable_011",
@@ -146,7 +159,8 @@
     "description": "北東の温泉の谷で見つかる野菜。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "vegetable_012",
@@ -156,7 +170,8 @@
     "description": "西の深泥の沼で見つかる野菜。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "vegetable_013",
@@ -166,7 +181,8 @@
     "description": "中央の花畑の谷で見つかる野菜。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "vegetable_014",
@@ -176,7 +192,8 @@
     "description": "中央の見晴らしの丘で見つかる野菜。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "vegetable_015",
@@ -186,7 +203,8 @@
     "description": "南西の常夏の密林で見つかる野菜。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "vegetable_016",
@@ -196,6 +214,7 @@
     "description": "南の椰子の浜辺で見つかる野菜。",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "stamina"
   }
 ]
