@@ -987,7 +987,7 @@ function buildShopMealsPanel(container) {
             );
           })
           .join("\n")
-      : "レシピがまだない。朝の仕込みで料理を開発すると増える。";
+      : "レシピがまだない。朝に食堂でレシピを開発すると増える。";
   container.appendChild(recipeBox);
 }
 

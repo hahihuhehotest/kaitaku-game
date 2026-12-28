@@ -235,11 +235,11 @@ const percent = Math.round(effect.value * 100);
 
 switch (effect.kind) {
 case "visitorConcept":
-return effect.concept + "が好きな冒険者が来店しやすくなる（来客抽選の重み×" + effect.value + "）";
+return effect.concept + "が好きな冒険者が集まりやすくなる（現在は効果なし）";
 case "softenBad":
-return "冒険者同士が険悪になっても、" + percent + "％の確率で空気が和らぐ";
+return "冒険者同士が険悪になっても、" + percent + "％の確率で空気が和らぐ（現在は効果なし）";
 case "pairExtraBonus":
-return "冒険者同士の良イベントで、追加イベントの発生率 +" + percent + "ポイント";
+return "冒険者同士の良イベントで、追加イベントの発生率 +" + percent + "ポイント（現在は効果なし）";
 case "generalBonus":
 return "開拓拠点の賑わい +" + effect.value + "（現在は表示のみ）";
 case "abilityBoost":
@@ -255,11 +255,11 @@ return "情報交換の情報量 +" + effect.value;
 case "questRewardBonus":
 return "開拓本部からの礼金 +" + percent + "％";
 case "moodSave":
-return "何も注文しなかった冒険者が、" + percent + "％の確率で不機嫌にならない";
+return "食事をしなかった冒険者が、" + percent + "％の確率で不機嫌にならない（現在は効果なし）";
 case "tagChanceBonus":
 return "料理開発で特殊タグが付く確率 +" + effect.value + "ポイント";
 case "dishProfitBonus":
-return "料理開発で作る料理の利益 +" + percent + "％";
+return "料理開発で作る料理の利益 +" + percent + "％（現在は効果なし）";
 default:
 return "";
 }

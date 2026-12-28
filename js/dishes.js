@@ -880,11 +880,9 @@ function renderDishSelect() {
     note.textContent =
       "メニュー料理は、持っている料理から最大で" +
       slots +
-      "種類まで選べます（チェックを全部外すと料理を出しません）。" +
-      "冒険者はこの中から好みのものを食べます" +
-      "（評判が高いと、量・温度・大衆向け度・価格帯の足切りで" +
-      "選ばれない料理が出てきます）。" +
-      "大衆向け度が高いほど、一般客に注文されやすくなります。";
+      "種類まで選べます。開拓団長への依頼の判定に使われます。" +
+      "食事は、派遣組が所持レシピから各自選び、全員用は" +
+      "「食事・資源」タブで設定します。";
   }
 
   const box = document.getElementById("dishSelectBox");
@@ -1118,8 +1116,8 @@ function updateCookingControls() {
     !(cookedThisVisit && pendingDish === null);
 
   document.getElementById("cookNote").textContent = cookedThisVisit
-    ? "今日の仕込みは済みました。「仕込みを終える」を押して営業準備に進むか、「メニュー変更」でメニューを変えられます。"
-    : "仕込みで料理を作れるのは、1日に1回です。";
+    ? "今日のレシピ開発は済みました。「レシピ開発を終える」を押して派遣の準備に進むか、「メニュー変更」でメニューを変えられます。"
+    : "食堂でレシピを開発できるのは、1日に1回です。";
 }
 
 // 作った料理の結果を表示する
@@ -1328,7 +1326,7 @@ function cookDish() {
   if (phase !== "cooking") return;
 
   if (cookedThisVisit) {
-    showCookMessage("仕込みで料理を作れるのは、1日に1回です。");
+    showCookMessage("食堂でレシピを開発できるのは、1日に1回です。");
     return;
   }
 
@@ -1438,7 +1436,7 @@ function finishCooking() {
   if (phase !== "cooking") return;
   if (pendingDish) return;
 
-  addLog(day + "日目：仕込みを終えた。");
+  addLog(day + "日目：食堂を出た。");
 
   phase = "preparation";
   processDailyShopRequests();

@@ -120,10 +120,8 @@ if (route === "derivative") return "known";
 // 市場の噂で聞いた品
 if (isRumoredItem(kind, item.id)) return "known";
 
-// 商会④「重要な情報を買う」に並んでいるイベント報酬
-if (context && context.purchasableKeys[kind + ":" + item.id]) {
-return "known";
-}
+// 救済（重要な情報を買う）は廃止したので、条件達成だけでは
+// 名前は判明しない（噂で聞いた分だけ表示する）
 
 return "unknown";
 }
@@ -174,16 +172,16 @@ return "初期所有";
 
 if (acq.route === "market") {
 return acq.area
-? "市場（" + acq.area + "の情報度" + acq.minInfo + "以上で出回る）"
-: "市場";
+? "資源集め部門（" + acq.area + "の情報度" + acq.minInfo + "以上で出回る）"
+: "資源集め部門";
 }
 
 if (acq.route === "commerce") {
 const entry = context? context.commerceByItemKey[key]: null;
-if (!entry) return "商会";
+if (!entry) return "資材集め部門";
 return (
-"商会（" +
-entry.price +
+"資材集め部門（" +
+(typeof getCommerceItemPrice === "function" ? getCommerceItemPrice(entry) : entry.price) +
 " G" +
 (entry.conditionText? "、条件：" + entry.conditionText: "") +
 "）"
@@ -191,7 +189,7 @@ entry.price +
 }
 
 if (acq.route === "backAlley") {
-return "裏路地";
+return "行商人";
 }
 
 if (acq.route === "derivative") {
@@ -201,9 +199,9 @@ const threshold = entry && entry.condition
 ? entry.condition.min
 : DRINK_DERIVATIVE_SERVE_THRESHOLD_BY_BASE_RARITY[base? base.rarity: 3];
 return (
-"商会（「" + (base? base.name: acq.baseId) + "」を" + threshold +
+"資材集め部門（「" + (base? base.name: acq.baseId) + "」を" + threshold +
 "杯提供で並ぶ／現在" + getDrinkServedCount(acq.baseId) + "杯" +
-(entry? "／" + entry.price + " G": "") + "）"
+(entry? "／" + (typeof getCommerceItemPrice === "function" ? getCommerceItemPrice(entry) : entry.price) + " G": "") + "）"
 );
 }
 
@@ -211,14 +209,10 @@ if (acq.route === "event") {
 const event = context? context.eventByItemKey[key]: null;
 if (!event) return "地域限定イベント";
 
-const purchasable =!!(
-context && context.purchasableKeys[key]
-);
 const hasPlace = Number.isInteger(event.placeIndex);
 const showPlace =
 hasPlace &&
 (itemState === "owned" ||
-purchasable ||
 isPlaceUnlocked(event.area, event.placeIndex));
 
 let text = showPlace
@@ -230,10 +224,6 @@ getRegionPlaceName(event.area, event.placeIndex) +
 
 if (event.reward && event.reward.rawMaterial) {
 text += "（飲み物の原料「" + event.reward.rawMaterial + "」）";
-}
-
-if (itemState === "known" && purchasable) {
-text += "／商会で購入可（" + getRegionEventPrice(event) + " G）";
 }
 
 return text;

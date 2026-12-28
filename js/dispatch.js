@@ -1700,7 +1700,7 @@ function renderDispatchStatus(container) {
           .map(function (adventurer) {
             const progress = state.adventurerProgress[adventurer.id];
             const returnIn = progress.awayUntilDay - day + 1;
-            return adventurer.name + "（あと" + returnIn + "日で来店）";
+            return adventurer.name + "（あと" + returnIn + "日で復帰）";
           })
           .join("、")
       : "派遣で不在の冒険者はいません。";
