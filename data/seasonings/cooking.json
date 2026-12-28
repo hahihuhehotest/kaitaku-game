@@ -8,7 +8,8 @@
     "description": "直火で焼くと香りが立つ塩。焼き物に仕立てる",
     "acquisition": {
       "route": "initial"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "cooking_002",
@@ -19,7 +20,8 @@
     "description": "じっくり煮出した旨みの強い出汁。汁物に仕立てる",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "cooking_003",
@@ -30,7 +32,8 @@
     "description": "長く煮込むほど深みが出るソース。煮込みに仕立てる",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "cooking_004",
@@ -41,7 +44,8 @@
     "description": "火を通さず素材の鮮度を活かすためのハーブ。生で仕立てる",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "cooking_005",
@@ -52,7 +56,8 @@
     "description": "昆布の旨みを引いた出汁。煮物や汁物をまろやかに仕上げる",
     "acquisition": {
       "route": "market"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "cooking_006",
@@ -65,7 +70,8 @@
       "route": "market",
       "area": "北西",
       "minInfo": 60
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "cooking_007",
@@ -76,7 +82,8 @@
     "description": "海の幸を煮出した出汁。潮の香りが料理に深みを与える",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "cooking_008",
@@ -87,7 +94,8 @@
     "description": "氷河の雫を受けて育つハーブ。澄んだ香りが料理を清らかに仕上げる",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "cooking_009",
@@ -99,7 +107,8 @@
     "fixedTag": "激辛",
     "acquisition": {
       "route": "backAlley"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "cooking_010",
@@ -111,6 +120,7 @@
     "fixedTag": "焦げ",
     "acquisition": {
       "route": "backAlley"
-    }
+    },
+    "mealEffect": "stamina"
   }
 ]

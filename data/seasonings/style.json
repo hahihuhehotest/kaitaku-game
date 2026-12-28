@@ -8,7 +8,8 @@
     "description": "大ぶりに、大胆に味を付ける荒々しい香辛料。豪快な仕上がりになる",
     "acquisition": {
       "route": "market"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "style_002",
@@ -19,7 +20,8 @@
     "description": "ひと振りで整う上品な塩。精緻な仕上がりになる",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "style_003",
@@ -30,7 +32,8 @@
     "description": "どこか懐かしい素朴な味噌。飾らない仕上がりになる",
     "acquisition": {
       "route": "market"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "style_004",
@@ -41,7 +44,8 @@
     "description": "出どころ不明の発酵調味料。前衛的な仕上がりになる",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "style_005",
@@ -52,7 +56,8 @@
     "description": "粗く砕いた塩と胡椒。豪快な味付けに仕上がる",
     "acquisition": {
       "route": "market"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "style_006",
@@ -65,7 +70,8 @@
       "route": "market",
       "area": "北東",
       "minInfo": 60
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "style_007",
@@ -76,7 +82,8 @@
     "description": "雪山の香草を混ぜた塩。清らかな香りで素材の味を引き立てる",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "style_008",
@@ -87,7 +94,8 @@
     "description": "毒花から抽出したエキス。少量で料理に妖しい深みを与える",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "style_009",
@@ -99,6 +107,7 @@
     "fixedTag": "スパイシー",
     "acquisition": {
       "route": "backAlley"
-    }
+    },
+    "mealEffect": "ability"
   }
 ]

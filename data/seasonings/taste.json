@@ -8,7 +8,8 @@
     "description": "油脂やコクを活かした重厚な味わいにする",
     "acquisition": {
       "route": "market"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "taste_002",
@@ -19,7 +20,8 @@
     "description": "甘みと塩気をしっかり効かせた、濃いめの味わいにする",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "taste_003",
@@ -30,7 +32,8 @@
     "description": "素材の味を邪魔しない、ほどよい味わいにする",
     "acquisition": {
       "route": "initial"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "taste_004",
@@ -43,7 +46,8 @@
       "route": "market",
       "area": "南東",
       "minInfo": 60
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "natural_sea_salt",
@@ -54,7 +58,8 @@
     "description": "南の入り江で採れる塩。まろやかな甘みがある",
     "acquisition": {
       "route": "event"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "taste_005",
@@ -67,7 +72,8 @@
       "route": "market",
       "area": "南",
       "minInfo": 60
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "taste_006",
@@ -78,7 +84,8 @@
     "description": "黒蜜を煮詰めたたれ。濃厚な甘みで料理を重厚に仕上げる",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "stamina"
   },
   {
     "id": "taste_007",
@@ -89,7 +96,8 @@
     "description": "珊瑚の海で採れる塩。ほのかな甘みと清らかな塩味",
     "acquisition": {
       "route": "commerce"
-    }
+    },
+    "mealEffect": "exp"
   },
   {
     "id": "taste_008",
@@ -101,7 +109,8 @@
     "fixedTag": "珍味",
     "acquisition": {
       "route": "backAlley"
-    }
+    },
+    "mealEffect": "ability"
   },
   {
     "id": "taste_009",
@@ -113,6 +122,7 @@
     "fixedTag": "酸味",
     "acquisition": {
       "route": "backAlley"
-    }
+    },
+    "mealEffect": "stamina"
   }
 ]
