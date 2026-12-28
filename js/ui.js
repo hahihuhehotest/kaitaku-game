@@ -50,6 +50,10 @@ function updateStatus() {
   document.getElementById("day").textContent = day;
   document.getElementById("money").textContent = money;
   document.getElementById("reputation").textContent = reputation;
+  // 資源の在庫（meals.js。要素が無ければ何もしない）
+  if (typeof renderResourceStatus === "function") {
+    renderResourceStatus();
+  }
 
   const phaseNames = {
     dispatchReport: "派遣の報告",
@@ -771,6 +775,7 @@ var shopInfoTab = "scale";
 
 const SHOP_INFO_TABS = [
   { key: "scale", label: "規模・増築" },
+  { key: "meals", label: "食事・資源" },
   { key: "menu", label: "メニュー" },
   { key: "ingredients", label: "食材" },
   { key: "seasonings", label: "調味料" },
@@ -813,6 +818,8 @@ function renderShopInfo() {
 
   if (shopInfoTab === "menu") {
     buildShopMenuPanel(container);
+  } else if (shopInfoTab === "meals") {
+    buildShopMealsPanel(container);
   } else if (shopInfoTab === "ingredients") {
     buildShopIngredientsPanel(container);
   } else if (shopInfoTab === "seasonings") {
@@ -843,6 +850,105 @@ function buildShopScalePanel(container) {
   container.appendChild(box);
 
   renderExpansion();
+}
+
+// 「食事・資源」タブ（第2段階）：資源の在庫、全員用メニューの設定
+// （最大3種類、日替わりで周期的に回る）、レシピの食事まわり一覧。
+// 処理は meals.js
+function buildShopMealsPanel(container) {
+  const heading = document.createElement("h3");
+  heading.textContent = "食事・資源";
+  container.appendChild(heading);
+
+  const resourceBox = document.createElement("div");
+  resourceBox.className = "info-box";
+  resourceBox.textContent =
+    "資源の在庫\n" +
+    (typeof resourcesToText === "function" ? resourcesToText() : "") +
+    "\n食糧は食事で消費する。木材・鉄・石は工房（第4段階）で使う予定。";
+  container.appendChild(resourceBox);
+
+  const menuHeading = document.createElement("h4");
+  menuHeading.textContent = "全員用メニュー（最大3種類、日替わりで回る）";
+  container.appendChild(menuHeading);
+
+  const note = document.createElement("p");
+  note.className = "action-note";
+  const todaysDish =
+    typeof getTodaysAllMemberMenuDish === "function"
+      ? getTodaysAllMemberMenuDish()
+      : null;
+  note.textContent =
+    "派遣に出発した人を除く加入済み全員が、毎日このメニューから" +
+    "一括で食事を取る（食べる・食べないの判定なし）。" +
+    "今日のメニューは" +
+    (todaysDish ? "「" + todaysDish.name + "」" : "なし（レシピがない）") +
+    "。未設定の枠は飛ばして回る。全部未設定なら手持ちレシピの先頭が既定。";
+  container.appendChild(note);
+
+  const menus =
+    typeof ensureAllMemberMenus === "function" ? ensureAllMemberMenus() : [];
+  const owned = getOwnedDishes();
+  menus.forEach(function (menuId, slotIndex) {
+    const row = document.createElement("div");
+    row.className = "brokerage-row";
+
+    const label = document.createElement("p");
+    label.className = "dispatch-heading";
+    label.textContent = "メニュー" + (slotIndex + 1);
+    row.appendChild(label);
+
+    const select = document.createElement("select");
+    select.id = "allMemberMenuSelect" + slotIndex;
+    const noneOption = document.createElement("option");
+    noneOption.value = "";
+    noneOption.textContent = "未設定";
+    select.appendChild(noneOption);
+    owned.forEach(function (dish) {
+      const option = document.createElement("option");
+      option.value = dish.id;
+      option.textContent =
+        dish.name +
+        "（" +
+        (typeof recipeMealToText === "function"
+          ? recipeMealToText(dish)
+          : "") +
+        "）";
+      select.appendChild(option);
+    });
+    select.value = menuId || "";
+    select.addEventListener("change", function () {
+      state.allMemberMenus[slotIndex] = select.value || null;
+      saveGame();
+      renderShopInfo();
+    });
+    row.appendChild(select);
+    container.appendChild(row);
+  });
+
+  const recipeHeading = document.createElement("h4");
+  recipeHeading.textContent = "レシピの食事まわり";
+  container.appendChild(recipeHeading);
+
+  const recipeBox = document.createElement("div");
+  recipeBox.className = "info-box";
+  recipeBox.textContent =
+    owned.length > 0
+      ? owned
+          .map(function (dish) {
+            return (
+              dish.name +
+              "（レア度" +
+              getDishRarity(dish) +
+              "）：" +
+              (typeof recipeMealToText === "function"
+                ? recipeMealToText(dish)
+                : "")
+            );
+          })
+          .join("\n")
+      : "レシピがまだない。朝の仕込みで料理を開発すると増える。";
+  container.appendChild(recipeBox);
 }
 
 // メニュー設定の判断材料：判明している好みの傾向と、現在の足切り段階。

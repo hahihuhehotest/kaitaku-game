@@ -219,6 +219,11 @@ function normalizeDish(dish) {
           : rollDishParam();
     }
   });
+  // レシピの食事まわり（消費食糧・食事経験値・追加効果。meals.js）。
+  // 無い料理（手設定・旧セーブ）は基準値で補う
+  if (typeof ensureRecipeMealFields === "function") {
+    ensureRecipeMealFields(dish);
+  }
   return dish;
 }
 
@@ -369,6 +374,21 @@ function generateDish(ingredient, seasoning) {
   }
 
   dish.tags = rollDishTags(ingredient, seasoning);
+
+  // レシピの食事まわりを開発時に決める（meals.js。開発では資源は減らない）。
+  // 消費食糧はレア度で決まり、食事経験値は消費食糧に比例＋レア度加算に
+  // ±MEAL_EXP_VARIANCE のばらつき。追加効果は食材・調味料の固有効果の合計
+  dish.foodCost = MEAL_FOOD_COST_BY_RARITY[dish.rarity - 1];
+  dish.mealExp = Math.max(
+    1,
+    calculateMealExpBase(dish.foodCost, dish.rarity) +
+      Math.floor(Math.random() * (MEAL_EXP_VARIANCE * 2 + 1)) -
+      MEAL_EXP_VARIANCE,
+  );
+  dish.mealEffects = addMealEffects(
+    mealEffectFromItem(ingredient),
+    mealEffectFromItem(seasoning),
+  );
 
   // 新パラメータ（量・温度・大衆向け度・価格帯）はランダムに決める
   // （価格帯もレアリティ・利益とは相関させない。
@@ -1121,6 +1141,10 @@ function showCookResult(dish, fixedFields, headline) {
     lines.push("特殊タグ：" + dish.tags.join("、"));
   }
   lines.push("利益：" + getDishProfit(dish) + " G");
+  // レシピの食事まわり（消費食糧・食事経験値・追加効果。meals.js）
+  if (typeof recipeMealToText === "function") {
+    lines.push(recipeMealToText(dish));
+  }
 
   const resultBox = document.getElementById("cookResult");
   resultBox.textContent = lines.join("\n");

@@ -465,6 +465,20 @@ function chooseMarketOption(option) {
   if (option.id === "shopping") {
     const bought = buyRandomMaterial();
 
+    // 資源の入手（第2段階）：支援配置による資源入手は第3段階のため、
+    // 当面は市場・買い物で食糧が手に入る形に流用する【仮置き：config】
+    let foodGainText = "";
+    if (typeof addResource === "function") {
+      const foodDefs = RESOURCE_DEFS.filter(function (def) {
+        return def.kind === "food";
+      });
+      const foodDef = pickRandom(foodDefs);
+      addResource(foodDef.key, MARKET_FOOD_GAIN);
+      foodGainText =
+        "\n食糧として" + foodDef.label + "を" + MARKET_FOOD_GAIN + "入手した。";
+      if (typeof saveGame === "function") saveGame();
+    }
+
     if (bought && bought.kind === "drinks") {
       message =
         "市場で買い物をして、新しい飲み物「" +
@@ -488,6 +502,8 @@ function chooseMarketOption(option) {
         "市場で買い物をしたが、今の品揃えにあるものは、もうすべて持っている。" +
         "（地方の情報が集まると、品揃えが増えるらしい）";
     }
+
+    message += foodGainText;
 
     // 買い物のついでに聞いた噂話で、地方の情報が少し集まる（regions.js）
     message += "\n" + applyMarketRumor();

@@ -930,7 +930,13 @@ function rollCheckpoint(adventurer, checkpoint) {
   const roll =
     Math.floor(Math.random() * (DISPATCH_CHECKPOINT_ROLL_RANGE * 2 + 1)) -
     DISPATCH_CHECKPOINT_ROLL_RANGE;
-  const score = abilityValue + decorationBoost + experienceBonus + roll;
+  // 食事の能力一時ボーナス（その日だけ。meals.js）
+  const mealBonus =
+    typeof getMealAbilityBonus === "function"
+      ? getMealAbilityBonus(adventurer)
+      : 0;
+  const score =
+    abilityValue + decorationBoost + experienceBonus + mealBonus + roll;
 
   const field = abilityFields.find(function (f) {
     return f.key === checkpoint.ability;

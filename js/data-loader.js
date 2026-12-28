@@ -1125,6 +1125,15 @@ function normalizeMaterial(item, where) {
     result.fixedTag = item.fixedTag;
   }
 
+  // 食事の固有の追加効果（第2段階。stamina / exp / ability。meals.js）
+  if (
+    item.mealEffect === "stamina" ||
+    item.mealEffect === "exp" ||
+    item.mealEffect === "ability"
+  ) {
+    result.mealEffect = item.mealEffect;
+  }
+
   // 入手経路（acquisition）。旧 commerceOnly / eventOnly の印は route から導出する
   // （市場の買い物・初期所有などの除外判定は、従来どおりこの印を見る）
   result.acquisition = normalizeAcquisition(item, where);

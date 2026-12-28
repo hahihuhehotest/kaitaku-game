@@ -216,6 +216,12 @@ function createNewState() {
     selectedDispatchAdventurerIds: null,
     // 自動補充（40ターンごとの加入）を済ませた日（adventurer.js が管理する）
     autoJoinedDays: [],
+    // 資源の在庫（食糧4種＋木材・鉄・石。meals.js が管理する）
+    resources: Object.assign({}, INITIAL_RESOURCES),
+    // 全員用メニューの設定（レシピIDか null、最大3種類。meals.js が管理する）
+    allMemberMenus: [],
+    // 全員用食事を処理した日（二重処理防止。meals.js が管理する）
+    mealProcessedDay: 0,
     // 宣伝の効果（市場の宣伝は残り日数、広場の宣伝はコンセプトと残りターン。
     // 0 / null は効果なし。morning.js が管理する）
     advertising: { marketDaysLeft: 0, plazaConcept: null, plazaDaysLeft: 0 },
@@ -589,6 +595,33 @@ function normalizeState(saved) {
         );
       })
     : [];
+
+  // 資源の在庫（無い旧セーブでは初期在庫。壊れた値は0に整える。meals.js）
+  result.resources = {};
+  RESOURCE_DEFS.forEach(function (def) {
+    const saved = isPlainObject(s.resources) ? s.resources[def.key] : null;
+    result.resources[def.key] =
+      Number.isInteger(saved) && saved >= 0
+        ? saved
+        : isPlainObject(s.resources)
+          ? 0
+          : INITIAL_RESOURCES[def.key];
+  });
+
+  // 全員用メニューの設定（レシピIDか null、最大3種類。meals.js）
+  result.allMemberMenus = Array.isArray(s.allMemberMenus)
+    ? s.allMemberMenus
+        .slice(0, ALL_MEMBER_MENU_SLOTS)
+        .map(function (id) {
+          return typeof id === "string" && id !== "" ? id : null;
+        })
+    : [];
+
+  // 全員用食事を処理した日（二重処理防止。meals.js）
+  result.mealProcessedDay =
+    Number.isInteger(s.mealProcessedDay) && s.mealProcessedDay >= 0
+      ? s.mealProcessedDay
+      : 0;
 
   // 店主と冒険者の友好度（無い古いセーブでは空にする）
   // 冒険者IDごとに、0〜100 の整数で保存する（記録が無い冒険者は 0 として扱う）

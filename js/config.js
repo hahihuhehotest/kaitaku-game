@@ -1767,6 +1767,68 @@ const LEVEL_UP_ABILITY_GAIN_FORTE = 3;
 const LEVEL_UP_ABILITY_GAIN_OTHER = 2;
 const LEVEL_UP_STAMINA_GAIN = 2;
 
+// ===== 資源・食事（2026-12-28 開拓指揮者リデザイン第2段階）=====
+// 数値はすべて【仮置き】。処理は js/meals.js。
+// 資源7種：食糧4種（肉・魚・野菜・穀類）＋木材・鉄・石。
+// 在庫は state.resources に保持する
+const RESOURCE_DEFS = [
+  { key: "meat", label: "肉", kind: "food" },
+  { key: "fish", label: "魚", kind: "food" },
+  { key: "vegetable", label: "野菜", kind: "food" },
+  { key: "grain", label: "穀類", kind: "food" },
+  { key: "wood", label: "木材", kind: "material" },
+  { key: "iron", label: "鉄", kind: "material" },
+  { key: "stone", label: "石", kind: "material" }
+];
+// 初期在庫【仮置き】：食糧各20、木材・鉄・石各10
+const INITIAL_RESOURCES = {
+  meat: 20,
+  fish: 20,
+  vegetable: 20,
+  grain: 20,
+  wood: 10,
+  iron: 10,
+  stone: 10
+};
+// 料理の主材（dish.main）→ 消費する食糧の資源キー
+const MAIN_TO_RESOURCE_KEY = {
+  "肉": "meat",
+  "魚": "fish",
+  "野菜": "vegetable",
+  "穀物": "grain"
+};
+// レシピ1食あたりの食糧消費量（主材の食糧をこの単位だけ消費）。
+// レア度が高いほど多く消費する【仮置き】（添字はレア度-1）
+const MEAL_FOOD_COST_BY_RARITY = [1, 1, 2, 2, 3];
+// 食事経験値【仮置き】：消費食糧×MEAL_EXP_PER_FOOD＋レア度×MEAL_EXP_PER_RARITY
+// に、開発時だけ ±MEAL_EXP_VARIANCE のばらつきを付けてレシピに保存する。
+// 例：レア度1（消費1）で約3点、レア度5（消費3）で約11点。
+// しょぼい食事ほど経験値が少ないこと自体が成長の鈍化になる
+const MEAL_EXP_PER_FOOD = 2;
+const MEAL_EXP_PER_RARITY = 1;
+const MEAL_EXP_VARIANCE = 1;
+// 食材・調味料の固有の追加効果（マスターの mealEffect）。
+// 効果量は素材のレア度に比例する【仮置き】：
+//   stamina：食事のスタミナ回復に +MEAL_EFFECT_STAMINA_PER_RARITY×レア度
+//   exp：食事経験値に +MEAL_EFFECT_EXP_PER_RARITY×レア度
+//   ability：その日のチェックポイント判定に
+//            +MEAL_EFFECT_ABILITY_PER_RARITY×レア度（一時ボーナス）
+const MEAL_EFFECT_LABELS = {
+  stamina: "スタミナ回復アップ",
+  exp: "経験値アップ",
+  ability: "能力一時ボーナス"
+};
+const MEAL_EFFECT_STAMINA_PER_RARITY = 2;
+const MEAL_EFFECT_EXP_PER_RARITY = 1;
+const MEAL_EFFECT_ABILITY_PER_RARITY = 2;
+// 食糧不足で食事が取れなかったときのスタミナ減少（上限への割合）【仮置き】
+const MEAL_SHORTAGE_STAMINA_LOSS_RATE = 0.1;
+// 全員用メニューの設定枠数（周期的に回す）【仮置き】
+const ALL_MEMBER_MENU_SLOTS = 3;
+// 朝の市場・買い物で入手する食糧の量【仮置き】
+// （支援配置による資源入手は第3段階。当面の入手経路として流用する）
+const MARKET_FOOD_GAIN = 5;
+
 // ランクアップ：獲得した調査度の加算式【仮置き】
 // （2026-12-28以降、主表示はレベル。ランクは当面内部で残す）
 // 今のランクから次のランクへ上がるのに必要な、そのランクで稼いだ

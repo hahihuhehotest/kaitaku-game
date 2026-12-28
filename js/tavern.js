@@ -1948,6 +1948,7 @@ function openTavern() {
     resetTodaysActions();
     dispatchResults = null;
     dispatchSelections = null;
+    todaysMealLines = [];
 
     // 今日の会話・派遣の相手を決める（来店抽選は廃止し、営業準備で
     // 選んだ最大3人がそのまま相手になる。選択に不在・未加入の人が
@@ -2282,6 +2283,8 @@ function nextAdventurer(index) {
 // その日の派遣の選択（来店者の添字→"地方:場所番号"、"" は派遣しない）と出発記録
 var dispatchSelections = null;
 var dispatchResults = null;
+// その日の食事の記録（派遣組の出発前食事＋全員用食事。派遣画面に出す）
+var todaysMealLines = [];
 
 // 派遣先の選択肢の値を作る／読む
 function dispatchDestinationValue(area, placeIndex) {
@@ -2326,6 +2329,15 @@ function renderDispatchPhase() {
           result.placeName +
           "」の調査へ出発した。報告は明日の朝に届く。"
         : result.lines.join("");
+      row.appendChild(line);
+      list.appendChild(row);
+    });
+    // その日の食事の記録（誰が何を食べたか・全員用食事のまとめ）
+    (todaysMealLines || []).forEach(function (mealLine) {
+      const row = document.createElement("div");
+      row.className = "brokerage-row";
+      const line = document.createElement("p");
+      line.textContent = mealLine;
       row.appendChild(line);
       list.appendChild(row);
     });
@@ -2626,12 +2638,16 @@ function startDispatchPhase() {
 }
 
 // 派遣を確定する（判定は内部で確定して保持し、結果は翌朝の報告で出す）
+// 派遣先が決まった人は出発前に食事を取る（meals.js。1人ずつ処理し、
+// 食糧不足ならスタミナが減って出発する）。その後、派遣組以外へ
+// 全員用食事を一括処理する
 function confirmDispatch() {
   if (phase !== "tavern") return;
   if (tavernClosingStep !== "dispatch") return;
   if (Array.isArray(dispatchResults)) return;
 
   dispatchResults = [];
+  const mealLines = [];
   (todaysVisitorIndexes || []).forEach(function (index) {
     const adventurer = adventurers[index];
     if (!adventurer) return;
@@ -2639,10 +2655,35 @@ function confirmDispatch() {
       dispatchSelections ? dispatchSelections[index] : "",
     );
     if (!chosen) return;
+    // 受けない人（不機嫌・スタミナ不足）は食事の対象にしない。
+    // 受けられる人は先に食事を取り、回復・能力一時ボーナスを
+    // 派遣判定に反映する（食糧不足のスタミナ減も反映される）
+    if (
+      getTodaysMood(index) !== "bad" &&
+      canAcceptDispatch(adventurer) &&
+      typeof processDispatchMeal === "function"
+    ) {
+      const mealResult = processDispatchMeal(adventurer);
+      mealLines.push(mealResultToText(adventurer, mealResult));
+    }
     dispatchResults.push(
       planDispatch(adventurer, chosen.area, chosen.placeIndex, index),
     );
   });
+
+  // 全員用食事（派遣に出発した人を除く加入済み全員。一括処理）
+  if (typeof processAllMemberMeals === "function") {
+    const dispatchedIds = dispatchResults
+      .filter(function (result) { return result.accepted; })
+      .map(function (result) { return result.adventurerId; });
+    const summary = processAllMemberMeals(dispatchedIds);
+    summary.lines.forEach(function (line) { mealLines.push(line); });
+  }
+  mealLines.forEach(function (line) {
+    addLog(day + "日目：" + line);
+  });
+  todaysMealLines = mealLines;
+  if (typeof saveGame === "function") saveGame();
 
   renderDispatchPhase();
   updateStatus();
@@ -3350,6 +3391,23 @@ function showDayResult() {
 
   if (!dayResultSettled) {
     dayResultSettled = true;
+
+    // 全員用食事の保険：派遣確定を通らなかった日（派遣・会話の相手が
+    // 0人の日など）でも、その日の食事を処理する（meals.js。
+    // 処理済みの日は mealProcessedDay で弾かれる）
+    if (
+      typeof processAllMemberMeals === "function" &&
+      state.mealProcessedDay !== day
+    ) {
+      const dispatchedIds = (dispatchResults || [])
+        .filter(function (result) { return result.accepted; })
+        .map(function (result) { return result.adventurerId; });
+      const summary = processAllMemberMeals(dispatchedIds);
+      summary.lines.forEach(function (line) {
+        addLog(day + "日目：" + line);
+      });
+      if (typeof saveGame === "function") saveGame();
+    }
 
     // 冒険者の対応が終わったら、一般客のぶんを精算する
     processGeneralCustomers();
