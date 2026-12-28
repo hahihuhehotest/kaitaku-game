@@ -48,7 +48,8 @@ function updateHandledCount() {
 // 画面の状態（日数・所持金など）と、今の場面に合った画面の表示を更新し、ゲームを保存する
 function updateStatus() {
   document.getElementById("day").textContent = day;
-  document.getElementById("money").textContent = money;
+  document.getElementById("money").textContent =
+    typeof formatMoney === "function" ? formatMoney(money) : money + "G";
   document.getElementById("reputation").textContent = reputation;
   // 資源の在庫（meals.js。要素が無ければ何もしない）
   if (typeof renderResourceStatus === "function") {
@@ -775,6 +776,7 @@ var shopInfoTab = "scale";
 
 const SHOP_INFO_TABS = [
   { key: "scale", label: "規模・増築" },
+  { key: "support", label: "支援配置" },
   { key: "meals", label: "食事・資源" },
   { key: "menu", label: "メニュー" },
   { key: "ingredients", label: "食材" },
@@ -818,6 +820,8 @@ function renderShopInfo() {
 
   if (shopInfoTab === "menu") {
     buildShopMenuPanel(container);
+  } else if (shopInfoTab === "support") {
+    buildShopSupportPanel(container);
   } else if (shopInfoTab === "meals") {
     buildShopMealsPanel(container);
   } else if (shopInfoTab === "ingredients") {

@@ -32,7 +32,7 @@ const STATE_VERSION = 7;
 const SAVE_STORAGE_KEY = "tavernGame_save_v1";
 
 // ===== data/settings.json で変えられる数字（標準値） =====
-let INITIAL_MONEY = 1000;
+let INITIAL_MONEY = 500000;
 let INITIAL_REPUTATION = 0;
 
 // 朝の行動を選んだときの、仮の効果
@@ -1828,6 +1828,82 @@ const ALL_MEMBER_MENU_SLOTS = 3;
 // 朝の市場・買い物で入手する食糧の量【仮置き】
 // （支援配置による資源入手は第3段階。当面の入手経路として流用する）
 const MARKET_FOOD_GAIN = 5;
+
+// ===== 支援配置・給料・投資（2026-12-28 開拓指揮者リデザイン第3段階）=====
+// 数値はすべて【仮置き】。処理は js/support.js。
+// 支援配置は5部門×2名＝10枠。派遣に出る3人は配置できない。
+// aptitude はオート配置の適性判定に使う能力キー
+const SUPPORT_ROLES = [
+  {
+    key: "survey",
+    label: "調査",
+    slots: 2,
+    aptitude: ["magic", "experience"],
+    description: "解放済み地域の情報度・場所調査度が少し上がる"
+  },
+  {
+    key: "funds",
+    label: "資金集め",
+    slots: 2,
+    aptitude: ["experience", "magic"],
+    description: "お金が入る（能力比例）"
+  },
+  {
+    key: "resources",
+    label: "資源集め",
+    slots: 2,
+    aptitude: ["stamina", "speed"],
+    description: "食糧・木材・鉄・石のいずれかが入る（好み・能力で変わる）"
+  },
+  {
+    key: "stamina",
+    label: "調査支援",
+    slots: 2,
+    aptitude: ["speed", "experience"],
+    description: "その日の派遣のエリア通過コストが軽減される"
+  },
+  {
+    key: "ability",
+    label: "能力底上げ",
+    slots: 2,
+    aptitude: ["stamina", "magic"],
+    description: "その日の派遣のチェックポイント判定にボーナス"
+  }
+];
+// 食糧不足で全員用食事を食べられなかった支援者の効果倍率【仮置き：半減】
+const SUPPORT_SHORTAGE_EFFECT_RATE = 0.5;
+// 調査：情報度の増加＝max(1, round((洞察+熟練)/この値))【仮置き】
+// 場所調査度の増加＝max(1, round((洞察+熟練)/この値×2))【仮置き】
+const SUPPORT_SURVEY_INFO_DIVISOR = 50;
+// 資金集め：1人あたり SUPPORT_FUNDS_BASE＋能力合計×SUPPORT_FUNDS_PER_ABILITY【仮置き】
+// 例：能力合計200で3,000G/ターン
+const SUPPORT_FUNDS_BASE = 1000;
+const SUPPORT_FUNDS_PER_ABILITY = 10;
+// 資源集め：入手量＝SUPPORT_RESOURCE_BASE＋floor((力+速さ)/この値)【仮置き】
+// 例：力+速さ120で6単位
+const SUPPORT_RESOURCE_BASE = 3;
+const SUPPORT_RESOURCE_ABILITY_DIVISOR = 40;
+// 調査支援：配置者1人につき通過コストをこの割合だけ軽減【仮置き：5%】
+// 合計の上限は SUPPORT_STAMINA_COST_REDUCTION_MAX【仮置き：10%】
+const SUPPORT_STAMINA_COST_REDUCTION_PER_PERSON = 0.05;
+const SUPPORT_STAMINA_COST_REDUCTION_MAX = 0.1;
+// 能力底上げ：配置者1人につき、その人の能力平均×この割合を
+// チェックポイント判定に加算（切り捨て）【仮置き：10%】。合計上限あり
+const SUPPORT_ABILITY_BONUS_RATE = 0.1;
+const SUPPORT_ABILITY_BONUS_MAX = 15;
+// 給料：加入済み全員分、毎ターン清算【仮置き】
+// 1人あたり SALARY_BASE＋能力合計×SALARY_PER_ABILITY（最低800G）
+// 例：能力合計200で2,800G/ターン。初期3人で約8,050G/ターン
+const SALARY_BASE = 800;
+const SALARY_PER_ABILITY = 10;
+// 国からの投資：毎ターン清算【仮置き】
+// INVESTMENT_BASE＋解放済み地域の開拓度（％）合計×INVESTMENT_PER_DEVELOPMENT_POINT
+// 根拠：序盤は基礎6,000G＋開拓度が少し進めば初期3人の給料約8,050Gを
+// 賄える。中盤（15人・給料約4.2万G）は開拓度合計170程度で約5.7万G。
+// 終盤25人（給料約7万G）は開拓度合計214以上ないと赤字になり、
+// 開拓が止まると資金が減る圧がかかる
+const INVESTMENT_BASE = 6000;
+const INVESTMENT_PER_DEVELOPMENT_POINT = 300;
 
 // ランクアップ：獲得した調査度の加算式【仮置き】
 // （2026-12-28以降、主表示はレベル。ランクは当面内部で残す）

@@ -612,11 +612,16 @@ function getExpeditionStaminaDisplay(adventurer) {
 function getDispatchAreaPassCost(areaSurvey) {
   const rate =
     clampPlaceAreaValue(areaSurvey) / DISPATCH_SEGMENT_SIZE;
-  return (
+  const baseCost =
     DISPATCH_STAMINA_COST_AREA_MAX -
     (DISPATCH_STAMINA_COST_AREA_MAX - DISPATCH_STAMINA_COST_AREA_MIN) *
-      rate
-  );
+      rate;
+  // 調査支援の配置による軽減（support.js。配置が無ければ0）
+  const reduction =
+    typeof getSupportStaminaCostReductionRate === "function"
+      ? getSupportStaminaCostReductionRate()
+      : 0;
+  return baseCost * (1 - reduction);
 }
 
 // 途中で撤退したエリアの調査度の進み【仮置き】
@@ -935,8 +940,18 @@ function rollCheckpoint(adventurer, checkpoint) {
     typeof getMealAbilityBonus === "function"
       ? getMealAbilityBonus(adventurer)
       : 0;
+  // 能力底上げの支援ボーナス（support.js。配置が無ければ0）
+  const supportBonus =
+    typeof getSupportAbilityBonus === "function"
+      ? getSupportAbilityBonus()
+      : 0;
   const score =
-    abilityValue + decorationBoost + experienceBonus + mealBonus + roll;
+    abilityValue +
+    decorationBoost +
+    experienceBonus +
+    mealBonus +
+    supportBonus +
+    roll;
 
   const field = abilityFields.find(function (f) {
     return f.key === checkpoint.ability;

@@ -1524,6 +1524,22 @@ function skipDay() {
 
   addLog(day + "日目：料理がなかったので、営業せずに1日を終えた。");
 
+  // 営業しなかった日も食事・支援・給料・投資は清算する
+  if (typeof processAllMemberMeals === "function") {
+    const summary = processAllMemberMeals([]);
+    summary.lines.forEach(function (line) {
+      addLog(day + "日目：" + line);
+    });
+  }
+  if (typeof settleDailySupportAndFinance === "function") {
+    const settlement = settleDailySupportAndFinance();
+    if (settlement) {
+      settlement.lines.forEach(function (line) {
+        addLog(day + "日目：" + line);
+      });
+    }
+  }
+
   // 営業しなかった日も1日は過ぎるので、宣伝の効果の残り期間は減らす
   // （morning.js）
   tickAdvertiseEffects();
@@ -2648,6 +2664,30 @@ function confirmDispatch() {
 
   dispatchResults = [];
   const mealLines = [];
+
+  // 先に全員用食事を処理する（派遣に出発する見込みの人を除く）。
+  // 食糧不足で食べられなかった支援者は、その日の支援効果が半減する
+  // （support.js）ため、派遣判定より前に不足者を確定させる
+  if (typeof processAllMemberMeals === "function") {
+    const predictedDispatchedIds = (todaysVisitorIndexes || [])
+      .filter(function (index) {
+        const adventurer = adventurers[index];
+        return (
+          adventurer &&
+          parseDispatchDestinationValue(
+            dispatchSelections ? dispatchSelections[index] : "",
+          ) &&
+          getTodaysMood(index) !== "bad" &&
+          canAcceptDispatch(adventurer)
+        );
+      })
+      .map(function (index) {
+        return adventurers[index].id;
+      });
+    const summary = processAllMemberMeals(predictedDispatchedIds);
+    summary.lines.forEach(function (line) { mealLines.push(line); });
+  }
+
   (todaysVisitorIndexes || []).forEach(function (index) {
     const adventurer = adventurers[index];
     if (!adventurer) return;
@@ -2671,14 +2711,6 @@ function confirmDispatch() {
     );
   });
 
-  // 全員用食事（派遣に出発した人を除く加入済み全員。一括処理）
-  if (typeof processAllMemberMeals === "function") {
-    const dispatchedIds = dispatchResults
-      .filter(function (result) { return result.accepted; })
-      .map(function (result) { return result.adventurerId; });
-    const summary = processAllMemberMeals(dispatchedIds);
-    summary.lines.forEach(function (line) { mealLines.push(line); });
-  }
   mealLines.forEach(function (line) {
     addLog(day + "日目：" + line);
   });
@@ -3164,6 +3196,18 @@ function buildDaySummary() {
   }
 
   lines.push("合計売上　" + todaysSales.total + "G");
+
+  // 支援・収支の内訳（support.js。投資＋資金集め−給料＝差引）
+  if (typeof getFinanceSummaryLines === "function") {
+    const financeLines = getFinanceSummaryLines();
+    if (financeLines.length > 0) {
+      lines.push("");
+      lines.push("支援・収支");
+      financeLines.forEach(function (line) {
+        lines.push(line);
+      });
+    }
+  }
   const orderEffectNote = getGeneralOrderEffectNote();
   if (orderEffectNote) {
     lines.push(orderEffectNote);
@@ -3293,6 +3337,17 @@ function renderDaySummary(container) {
   );
 
   container.appendChild(table);
+
+  // 支援・収支の内訳（support.js。投資＋資金集め−給料＝差引）
+  if (typeof getFinanceSummaryLines === "function") {
+    const financeLines = getFinanceSummaryLines();
+    if (financeLines.length > 0) {
+      const financeNote = document.createElement("p");
+      financeNote.textContent =
+        "支援・収支\n" + financeLines.join("\n");
+      container.appendChild(financeNote);
+    }
+  }
 }
 
 // ===== 営業の締め（全員の対応終了→イベント→派遣→リザルト→翌朝） =====
@@ -3407,6 +3462,16 @@ function showDayResult() {
         addLog(day + "日目：" + line);
       });
       if (typeof saveGame === "function") saveGame();
+    }
+
+    // 支援効果（調査・資金集め・資源集め）と給料・投資の清算（support.js）
+    if (typeof settleDailySupportAndFinance === "function") {
+      const settlement = settleDailySupportAndFinance();
+      if (settlement) {
+        settlement.lines.forEach(function (line) {
+          addLog(day + "日目：" + line);
+        });
+      }
     }
 
     // 冒険者の対応が終わったら、一般客のぶんを精算する

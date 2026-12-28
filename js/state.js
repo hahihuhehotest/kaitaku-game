@@ -222,6 +222,14 @@ function createNewState() {
     allMemberMenus: [],
     // 全員用食事を処理した日（二重処理防止。meals.js が管理する）
     mealProcessedDay: 0,
+    // 全員用食事を食糧不足で食べられなかった人（support.js が効果低下に使う）
+    mealShortageDay: 0,
+    mealShortageIds: [],
+    // 支援配置（部門キー→冒険者IDか null の配列。support.js が管理する）
+    supportAssignments: {},
+    // 給料・投資を清算した日と直近の清算結果（support.js が管理する）
+    financeSettledDay: 0,
+    lastFinanceSettlement: null,
     // 宣伝の効果（市場の宣伝は残り日数、広場の宣伝はコンセプトと残りターン。
     // 0 / null は効果なし。morning.js が管理する）
     advertising: { marketDaysLeft: 0, plazaConcept: null, plazaDaysLeft: 0 },
@@ -622,6 +630,45 @@ function normalizeState(saved) {
     Number.isInteger(s.mealProcessedDay) && s.mealProcessedDay >= 0
       ? s.mealProcessedDay
       : 0;
+
+  // 全員用食事を食糧不足で食べられなかった人（support.js）
+  result.mealShortageDay =
+    Number.isInteger(s.mealShortageDay) && s.mealShortageDay >= 0
+      ? s.mealShortageDay
+      : 0;
+  result.mealShortageIds = Array.isArray(s.mealShortageIds)
+    ? s.mealShortageIds.filter(function (id, index, ids) {
+        return (
+          typeof id === "string" && id !== "" && ids.indexOf(id) === index
+        );
+      })
+    : [];
+
+  // 支援配置（部門キー→冒険者IDか null の配列。support.js。
+  // 同じ人の重複は ensureSupportAssignments 側でも除く）
+  result.supportAssignments = {};
+  if (isPlainObject(s.supportAssignments)) {
+    SUPPORT_ROLES.forEach(function (role) {
+      const saved = Array.isArray(s.supportAssignments[role.key])
+        ? s.supportAssignments[role.key]
+        : [];
+      result.supportAssignments[role.key] = saved
+        .slice(0, role.slots)
+        .map(function (id) {
+          return typeof id === "string" && id !== "" ? id : null;
+        });
+    });
+  }
+
+  // 給料・投資の清算記録（support.js。旧セーブでは未清算から始まる。
+  // 所持金そのものは旧セーブの値をそのまま引き継ぐ）
+  result.financeSettledDay =
+    Number.isInteger(s.financeSettledDay) && s.financeSettledDay >= 0
+      ? s.financeSettledDay
+      : 0;
+  result.lastFinanceSettlement = isPlainObject(s.lastFinanceSettlement)
+    ? s.lastFinanceSettlement
+    : null;
 
   // 店主と冒険者の友好度（無い古いセーブでは空にする）
   // 冒険者IDごとに、0〜100 の整数で保存する（記録が無い冒険者は 0 として扱う）

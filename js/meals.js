@@ -397,6 +397,9 @@ function processAllMemberMeals(excludeIds) {
   };
   if (!state || state.mealProcessedDay === day) return summary;
   state.mealProcessedDay = day;
+  // 食糧不足で食べられなかった人を記録する（support.js の効果低下用）
+  state.mealShortageDay = day;
+  state.mealShortageIds = [];
 
   const dish = getTodaysAllMemberMenuDish();
   summary.dish = dish;
@@ -409,6 +412,10 @@ function processAllMemberMeals(excludeIds) {
   if (targets.length === 0) return summary;
 
   if (!dish) {
+    summary.shortageCount = targets.length;
+    state.mealShortageIds = targets.map(function (adventurer) {
+      return adventurer.id;
+    });
     summary.lines.push(
       "全員用食事：レシピがないため、" + targets.length + "人とも食事なし。",
     );
@@ -424,6 +431,7 @@ function processAllMemberMeals(excludeIds) {
       summary.levelUpCount += (result.levelUps || []).length;
     } else {
       summary.shortageCount++;
+      state.mealShortageIds.push(adventurer.id);
       applyMealShortagePenalty(adventurer);
     }
   });
