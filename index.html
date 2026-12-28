@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>酒場経営ゲーム</title>
+
+    <!-- エラー表示用（これが先に動くので、あとのファイルにエラーがあっても表示できる） -->
+    <script>
+      function showFatalError(message) {
+        var box = document.getElementById("fatalError");
+        if (!box) return;
+
+        var text = "【エラー】" + message;
+
+        if (box.hidden) {
+          box.hidden = false;
+          box.textContent = text;
+        } else {
+          box.textContent = box.textContent + "\n\n" + text;
+        }
+      }
+
+      window.addEventListener("error", function (event) {
+        var file = (event.filename || "").split("?")[0].split("/").pop();
+
+        showFatalError(
+          event.message +
+            "\n（" +
+            (file || "index.html") +
+            " の " +
+            (event.lineno || "?") +
+            " 行目付近）",
+        );
+      });
+
+      window.addEventListener("unhandledrejection", function (event) {
+        var reason = event.reason;
+
+        showFatalError(
+          "処理中にエラーが起きました：" +
+            (reason && reason.message ? reason.message : String(reason)),
+        );
+      });
+    </script>
+
+    <!-- 営業結果の表（.summary-table）のスタイルは css/style.css に移設した -->
+  </head>
+  <body>
+    <p id="fatalError" class="error" hidden></p>
+
+    <header id="gameHeader">
+      <h1>酒場経営ゲーム</h1>
+      <p id="versionLabel"></p>
+      <div class="status-strip">
+        <p>日数：<span id="day">1</span>日目</p>
+        <p>所持金：<span id="money">1000</span> G</p>
+        <p>評判：<span id="reputation">0</span></p>
+        <p>現在の場面：<span id="phase" class="status">読み込み中</span></p>
+      </div>
+    </header>
+
+    <!-- ===== メインのビュー（フェイズごとの進行画面） ===== -->
+    <div id="viewMain">
+    <!-- テロップ（簡易アナウンスの帯。メイン画面の先頭に常に出す） -->
+    <div id="telopBar">
+      <span id="telopLabel">お知らせ</span>
+      <p id="telopText"></p>
+    </div>
+
+    <!-- 宣伝の効果中は、その旨と残り期間を出す（効果が無ければ隠れる） -->
+    <div id="advertiseStatus" class="info-box" hidden></div>
+
+    <!-- 保存とリセットは普段は閉じたアコーディオンにして、メイン画面の高さを節約する -->
+    <details id="systemSection">
+      <summary>保存とリセット</summary>
+      <p id="saveStatus" class="save-status">
+        ゲームの状態は、自動で保存されます。
+      </p>
+      <button onclick="resetKnowledge()">調査情報をリセット</button>
+      <button onclick="resetOwnedItems()">所持品をリセット</button>
+      <button onclick="resetAllGame()">最初からやり直す</button>
+    </details>
+
+    <section id="loadError" hidden>
+      <h2>データの読み込みに失敗しました</h2>
+      <p id="loadErrorMessage" class="error"></p>
+      <p>
+        data/
+        の中のファイル名と内容を確認してください（settings.json、adventurers.json、drinks.json、ingredients/
+        の4ファイル、seasonings/ の3ファイル）。
+      </p>
+    </section>
+
+    <!-- 派遣の報告（翌朝、朝の行動の前に出す。報告が無い朝は出ない。
+         dispatch.js の showDispatchReportStep が描く） -->
+    <section id="dispatchReportSection" hidden>
+      <h2>派遣の報告</h2>
+      <p class="action-note">
+        昨夜派遣した冒険者から、調査の報告が届いた。
+      </p>
+      <div id="dispatchReportList"></div>
+      <button id="finishDispatchReportButton" type="button">
+        朝の行動へ進む
+      </button>
+    </section>
+
+    <section id="morningSection" hidden>
+      <h2>朝の行動</h2>
+      <p>今日の行動を1つ選んでください。</p>
+      <div id="morningHighlights" class="info-box" hidden></div>
+      <div id="morningActions"></div>
+      <div id="morningSummary" class="info-box" hidden></div>
+    </section>
+
+    <section id="cookingSection" hidden>
+      <h2>酒場で仕込み</h2>
+      <p>
+        食材で食材の種類が決まり、調味料で濃さ・調理法・スタンスのどれか1つが決まります。残りはランダムです。
+      </p>
+      <!-- 進行中の店主への依頼（作る前に条件を確認できるよう上部に出す。
+           requests.js の renderCookingShopRequests が描く。無い日は隠れる） -->
+      <div id="cookingShopRequests" class="info-box" hidden></div>
+      <p id="cookNote" class="owned-summary"></p>
+      <p id="ownedMaterialSummary" class="owned-summary"></p>
+
+      <div class="cook-box">
+        <label for="ingredientSelect">食材</label>
+        <select id="ingredientSelect"></select>
+        <div id="ingredientDetail" class="info-box"></div>
+
+        <label for="seasoningSelect">調味料</label>
+        <select id="seasoningSelect"></select>
+        <div id="seasoningDetail" class="info-box"></div>
+
+        <button id="cookButton" type="button">
+          この組み合わせで料理を作る
+        </button>
+        <p id="cookMessage" class="error" hidden></p>
+        <div id="cookResult" class="menu-box" hidden></div>
+
+        <div id="dishChoiceBox" class="choice-box" hidden>
+          <h3>同じ名前の料理があります</h3>
+          <p id="dishChoiceName"></p>
+          <table id="dishCompareTable" class="compare-table"></table>
+          <button id="keepOldDishButton" type="button">前の料理を残す</button>
+          <button id="keepNewDishButton" type="button">
+            今回の料理に入れ替える
+          </button>
+        </div>
+      </div>
+
+      <!-- 手持ちの料理の一覧はアコーディオンにして、仕込み画面の高さを節約する -->
+      <details id="ownedDishDetails">
+        <summary>手持ちの料理</summary>
+        <div id="ownedDishList" class="info-box"></div>
+      </details>
+
+      <button id="finishCookingButton" type="button">仕込みを終える</button>
+      <!-- 料理を開発した後だけ出す。押すと店の情報「メニュー」タブへ -->
+      <button id="menuChangeFromCookingButton" type="button" hidden>
+        メニュー変更
+      </button>
+      <button id="backToMorningFromCookingButton" type="button" hidden>
+        朝の行動に戻る
+      </button>
+    </section>
+
+    <section id="marketSection" hidden>
+      <h2>市場</h2>
+      <p id="marketPrompt">市場で何をしますか？</p>
+      <div id="marketOptions"></div>
+      <div id="marketResult" class="menu-box" hidden></div>
+      <button id="finishMarketButton" type="button" hidden>
+        営業準備へ進む
+      </button>
+      <button id="backToMorningFromMarketButton" type="button" hidden>
+        朝の行動に戻る
+      </button>
+    </section>
+
+    <section id="commerceSection" hidden>
+      <h2>商会</h2>
+      <p id="commercePrompt">商会で何をしますか？</p>
+      <div id="commerceOptions"></div>
+
+      <!-- 購入結果と「営業準備へ進む」は上部にも置く（リストが長く、
+           最下部だけだと買った結果が見えず、進むにもスクロールが要るため） -->
+      <div id="commerceResult" class="menu-box" hidden></div>
+      <button id="finishCommerceButtonTop" type="button" hidden>
+        営業準備へ進む
+      </button>
+
+      <!-- カテゴリ別タブ（commerce.js の renderCommerceTabs が描く。
+           選んでいるカテゴリのパネルだけ出す） -->
+      <div class="tab-bar" id="commerceTabBar"></div>
+
+      <div id="commercePanelIngredient">
+        <h3>少しレアな食材</h3>
+        <p>基本の品は最初から、地域の品は解放条件を満たすと買えるようになります。</p>
+        <div id="commerceRareIngredients"></div>
+      </div>
+
+      <div id="commercePanelSeasoning" hidden>
+        <h3>少しレアな調味料</h3>
+        <p>基本の品は最初から、地域の品は解放条件を満たすと買えるようになります。</p>
+        <div id="commerceRareSeasonings"></div>
+      </div>
+
+      <div id="commercePanelDrink" hidden>
+        <h3>少しレアな飲み物</h3>
+        <p>基本の品は最初から、地域の品は解放条件を満たすと買えるようになります。元の飲み物を提供し続けると買える派生飲み物も、ここに並びます。</p>
+        <div id="commerceRareDrinks"></div>
+      </div>
+
+      <div id="commercePanelDecoration" hidden>
+        <h3>店の装飾品</h3>
+        <p>店に設置すると効果が得られる品です。買った品は、店の情報の「装飾品」タブで設置できます。</p>
+        <div id="commerceDecorations"></div>
+      </div>
+
+      <div id="commercePanelInfo" hidden>
+        <h3>重要な情報を買う</h3>
+        <p>地域限定の品の発生条件を満たしていると、ここで直接入手できます。</p>
+        <div id="commerceRegionEvents"></div>
+      </div>
+
+      <button id="finishCommerceButton" type="button" hidden>
+        営業準備へ進む
+      </button>
+      <button id="backToMorningFromCommerceButton" type="button" hidden>
+        朝の行動に戻る
+      </button>
+    </section>
+
+    <section id="plazaSection" hidden>
+      <h2>広場</h2>
+      <p id="plazaPrompt">
+        広場で何をしますか？（行動は、噂話・冒険者との会話・宣伝のうち1つだけです）
+      </p>
+      <div id="plazaOptions"></div>
+      <div id="plazaResult" class="menu-box" hidden></div>
+
+      <div id="plazaTalkPanel" hidden>
+        <h4 id="plazaTalkTargetName"></h4>
+        <details id="plazaAdventurerInfoDetails" class="adventurer-info-details">
+          <summary>冒険者の情報</summary>
+          <div id="plazaAdventurerInfo" class="info-box"></div>
+        </details>
+        <p class="action-note">
+          対応は、好みの会話・能力の会話・情報交換・雑談のうち1つだけです。（朝の広場での対応は、夜の営業中の対応とは別枠です。調査派遣は広場では頼めません）
+        </p>
+        <button id="plazaPrefTalkButton" type="button">好みの会話</button>
+        <button id="plazaAbilityTalkButton" type="button">能力の会話</button>
+        <button id="plazaExchangeButton" type="button">情報交換</button>
+        <button id="plazaChatButton" type="button">雑談</button>
+        <button id="plazaTalkBackButton" type="button">
+          選択肢に戻る
+        </button>
+
+        <div id="plazaTalkResult" class="dialogue" hidden></div>
+      </div>
+
+      <div id="plazaAdvertiseBox" hidden>
+        <h4>宣伝をする</h4>
+        <p id="plazaAdvertiseNote"></p>
+        <div id="plazaAdvertiseConcepts"></div>
+        <button id="plazaAdvertiseCancelButton" type="button">やめる</button>
+      </div>
+
+      <button id="finishPlazaButton" type="button">営業準備へ進む</button>
+      <button id="backToMorningFromPlazaButton" type="button" hidden>
+        朝の行動に戻る
+      </button>
+    </section>
+
+    <section id="backAlleySection" hidden>
+      <h2>裏路地</h2>
+      <p id="backAlleyPrompt">
+        薄暗い裏路地で、怪しい品物を売っている。何を買いますか？（10の倍数日の朝だけ開いている）
+      </p>
+      <div id="backAlleyOptions"></div>
+
+      <div id="backAlleyListBox" hidden>
+        <h3 id="backAlleyListTitle"></h3>
+        <div id="backAlleyList"></div>
+        <button id="backAlleyListBackButton" type="button">選択肢に戻る</button>
+      </div>
+
+      <div id="backAlleyResult" class="menu-box" hidden></div>
+      <button id="finishBackAlleyButton" type="button">営業準備へ進む</button>
+      <button id="backToMorningFromBackAlleyButton" type="button" hidden>
+        朝の行動に戻る
+      </button>
+    </section>
+
+    <section id="preparationSection" hidden>
+      <h2>営業準備</h2>
+      <p>
+        本日のメニューの確認です。料理と飲み物の設定は、店の情報の「メニュー」タブでいつでも変更できます。「このメニューで営業を開始する」を押した時点のメニューで、その日は営業します。
+      </p>
+      <div id="shopRequestEventsPrep" class="info-box" hidden></div>
+      <div id="prepInfoLine" class="info-box" hidden></div>
+      <button id="menuChangeFromPrepButton" type="button">メニュー変更</button>
+      <p id="prepMessage" class="error" hidden></p>
+
+      <h3>派遣・会話する冒険者を選ぶ</h3>
+      <p class="action-note">
+        加入済みで不在でない冒険者から、最大3人まで選べます。選んだ人が今日の会話・派遣の相手になります（0人でも営業は開始できます）。
+      </p>
+      <div id="dispatchMemberSelect" class="info-box"></div>
+      <p id="dispatchMemberSelectNote" class="action-note"></p>
+
+      <h3>本日の料理</h3>
+      <div id="prepDishList" class="info-box"></div>
+
+      <h3>本日の飲み物</h3>
+      <div id="prepDrinkList" class="info-box"></div>
+
+      <button id="openTavernButton" type="button">
+        このメニューで営業を開始する
+      </button>
+      <button id="skipDayButton" type="button" hidden>
+        営業せずに1日を終える
+      </button>
+    </section>
+
+    <section id="tavernSection" hidden>
+      <!-- ステップ1：営業中（冒険者への対応）。
+           全員の対応を終えると、冒険者同士のイベント画面→派遣フェイズ
+           →リザルト画面へ進む。
+           ステップの切り替えは tavern.js の setTavernClosingStep が行う -->
+      <div id="tavernBusinessStep">
+        <h2>酒場の営業</h2>
+        <p id="tavernResult"></p>
+
+        <h3>本日のメニュー</h3>
+        <!-- 要約（1品1行）だけを常時出し、詳細は折りたたみで開く。
+             来客カードと会話ボタンが画面外に押し出されないようにするため -->
+        <div id="activeMenu" class="menu-box"></div>
+        <details id="activeMenuDetails">
+          <summary>メニューの詳細</summary>
+          <div id="activeMenuDetail" class="menu-box"></div>
+        </details>
+
+        <h3>冒険者との会話</h3>
+        <p id="talkCount" class="progress">対応済み：0人</p>
+        <div id="adventurerList"></div>
+
+        <p id="allTalkedMessage" hidden>
+          今日の冒険者全員への対応が終わりました。営業を終了できます。
+        </p>
+
+        <button id="endDayButton" type="button" disabled>
+          営業結果を見る（全員の対応後）
+        </button>
+      </div>
+
+      <!-- ステップ3：派遣フェイズ（冒険者同士のイベントの後に、来店者へ調査派遣を頼む） -->
+      <div id="dispatchStep" hidden>
+        <h2>調査派遣</h2>
+        <p class="action-note">
+          今日来ている冒険者に、場所を指定して調査を頼めます。開拓本部から礼金が出るので、店が払うことはありません。不機嫌な冒険者は受けません。結果は明日の朝、朝の行動の前に報告されます。スタミナは派遣で減り、1日ごとに回復します。
+        </p>
+        <div id="dispatchList"></div>
+        <button id="confirmDispatchButton" type="button">
+          この派遣で確定する
+        </button>
+        <button id="finishDispatchButton" type="button" hidden>
+          営業結果を見る
+        </button>
+      </div>
+
+      <!-- ステップ2：冒険者同士のイベント（状況→会話→結果） -->
+      <div id="pairEventStep" hidden>
+        <h2>冒険者同士の出来事</h2>
+        <p id="pairEventSituation"></p>
+        <div id="pairEventDialogue" class="dialogue"></div>
+        <div id="pairEventResult" class="menu-box"></div>
+        <button id="showDayResultButton" type="button">営業結果を見る</button>
+      </div>
+
+      <!-- ステップ4：リザルト（今日の売上） -->
+      <div id="dayResultStep" hidden>
+        <h2>営業結果</h2>
+        <div id="daySummary" class="info-box" hidden></div>
+        <button id="nextDayButton" type="button">次の日へ</button>
+      </div>
+    </section>
+
+    <section id="logSection">
+      <h2>記録</h2>
+      <div id="log">ゲームを開始しました。</div>
+    </section>
+    </div><!-- /viewMain -->
+
+    <!-- ===== 調査状況のビュー（3種類はタブ切り替えで1つだけ出す） ===== -->
+    <section id="viewQuests" hidden>
+      <h2>調査状況</h2>
+
+      <div class="tab-bar" id="dispatchTabBar">
+        <button type="button" data-dispatch-tab="progress" class="active">
+          調査進捗
+        </button>
+        <button type="button" data-dispatch-tab="history">派遣の記録</button>
+        <button type="button" data-dispatch-tab="shop">店主への依頼</button>
+      </div>
+
+      <div id="dispatchPanelProgress">
+        <div id="dispatchStatus" class="info-box"></div>
+      </div>
+
+      <div id="dispatchPanelHistory" hidden>
+        <div id="dispatchHistory" class="info-box"></div>
+      </div>
+
+      <div id="dispatchPanelShop" hidden>
+        <div id="shopRequestsMorning" class="info-box"></div>
+      </div>
+    </section>
+
+    <!-- ===== 店の情報のビュー ===== -->
+    <section id="viewShop" hidden>
+      <h2>店の情報</h2>
+      <div id="shopInfoContent"></div>
+    </section>
+
+    <!-- ===== 冒険者の情報のビュー ===== -->
+    <section id="viewAdventurers" hidden>
+      <h2>冒険者の情報</h2>
+      <div id="adventurerRosterList"></div>
+    </section>
+
+    <!-- ===== 世界の情報のビュー ===== -->
+    <section id="viewWorld" hidden>
+      <h2>世界の情報</h2>
+      <div id="worldInfoContent"></div>
+    </section>
+
+    <!-- ===== 下部固定ナビ（どの画面からでも押せる） ===== -->
+    <nav id="bottomNav">
+      <button type="button" data-view="quests">調査状況</button>
+      <button type="button" data-view="shop">店の情報</button>
+      <button type="button" data-view="main" class="active">メイン</button>
+      <button type="button" data-view="adventurers">冒険者の情報</button>
+      <button type="button" data-view="world">世界の情報</button>
+    </nav>
+
+    <!-- 読み込むファイルの一覧（ファイルを足したときは、ここに足す。順番に読み込まれる） -->
+    <script>
+      (function () {
+        // true にすると、更新したファイルが、必ず最新の内容で読み込まれる（開発中向け）
+        var CACHE_BUST = true;
+
+        var STYLE_FILES = ["css/style.css"];
+
+        var SCRIPT_FILES = [
+          "js/config.js",
+          "js/state.js",
+          "js/data-loader.js",
+          "js/generation.js",
+          "js/ui.js",
+          "js/dispatch.js",
+          "js/regions.js",
+          "js/commerce.js",
+          "js/region-events.js",
+          "js/encyclopedia.js",
+          "js/decorations.js",
+          "js/requests.js",
+          "js/pair-events.js",
+          "js/adventurer.js",
+          "js/dishes.js",
+          "js/morning.js",
+          "js/tavern.js",
+          "js/main.js",
+        ];
+
+        var stamp = CACHE_BUST ? "?v=" + Date.now() : "";
+
+        STYLE_FILES.forEach(function (href) {
+          var link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = href + stamp;
+          document.head.appendChild(link);
+        });
+
+        var loadedCount = 0;
+
+        SCRIPT_FILES.forEach(function (src) {
+          var script = document.createElement("script");
+          script.src = src + stamp;
+          script.async = false;
+
+          script.onload = function () {
+            loadedCount++;
+
+            if (loadedCount === SCRIPT_FILES.length) {
+              if (typeof startGame === "function") {
+                startGame();
+              } else {
+                showFatalError(
+                  "ゲームを始められません（読み込みに失敗したファイルがあります）。",
+                );
+              }
+            }
+          };
+
+          script.onerror = function () {
+            showFatalError(
+              "ファイルを読み込めませんでした：" +
+                src +
+                "\n（ファイル名と置き場所を確認してください）",
+            );
+          };
+
+          document.body.appendChild(script);
+        });
+      })();
+    </script>
+  </body>
+</html>
