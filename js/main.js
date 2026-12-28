@@ -4,7 +4,7 @@
 
 // ボタンなどの登録
 function setupEventListeners() {
-  // 営業準備
+  // 派遣の準備
   document
     .getElementById("openTavernButton")
     .addEventListener("click", openTavern);
@@ -16,9 +16,8 @@ function setupEventListeners() {
       showView("shop");
     });
 
-  // 営業の締め：全員の対応終了→冒険者同士のイベント→派遣
-  // →営業結果→次の日
-  // （endDayButton は来客0人の日だけ押せる。その日は直接営業結果へ）
+  // 1日の締め：全員の対応終了→派遣→1日の結果→次の日
+  // （endDayButton は相手0人の日だけ押せる。その日は直接1日の結果へ）
   document
     .getElementById("endDayButton")
     .addEventListener("click", finishTavernBusiness);
@@ -58,12 +57,12 @@ function setupEventListeners() {
       });
     });
 
-  // 仕込み
+  // 食堂でレシピ開発
   document.getElementById("cookButton").addEventListener("click", cookDish);
   document
     .getElementById("finishCookingButton")
     .addEventListener("click", finishCooking);
-  // 料理開発後に表示される「メニュー変更」（店の情報「メニュー」タブへ）
+  // 料理開発後に表示される「メニュー変更」（開拓団の情報「メニュー」タブへ）
   document
     .getElementById("menuChangeFromCookingButton")
     .addEventListener("click", goToMenuChangeFromCooking);
@@ -81,14 +80,14 @@ function setupEventListeners() {
       resolveDishChoice(true);
     });
 
-  // 市場・商会・広場・裏路地から営業準備へ進むボタン
+  // 朝の行き先から派遣の準備へ進むボタン
   document
     .getElementById("finishMarketButton")
     .addEventListener("click", finishMarket);
   document
     .getElementById("finishCommerceButton")
     .addEventListener("click", finishCommerce);
-  // 商会の上部にも置いた「営業準備へ進む」（リストが長いため）
+  // 資材集め部門の上部にも置いた「派遣の準備へ進む」（リストが長いため）
   document
     .getElementById("finishCommerceButtonTop")
     .addEventListener("click", finishCommerce);
@@ -260,7 +259,7 @@ async function initGame() {
 function startGame() {
   document.getElementById("versionLabel").textContent =
     "試作品 " + GAME_VERSION;
-  document.title = "酒場経営ゲーム 試作品" + GAME_VERSION;
+  document.title = "開拓指揮者ゲーム 試作品" + GAME_VERSION;
 
   setupEventListeners();
   initGame();

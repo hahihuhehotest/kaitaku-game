@@ -1433,7 +1433,7 @@ function applyPendingDispatchReports() {
         report.area +
           "「" +
           report.placeName +
-          "」の調査が進み、評判が上がった",
+          "」の調査が進み、開拓団の評価が上がった",
       );
     }
     // レベルアップが主表示（テロップもこちら）。ランクアップは
@@ -1547,7 +1547,7 @@ function formatDispatchResultText(result) {
       result.reward +
       " G" +
       (result.reputationGain > 0
-        ? "、評判+" + result.reputationGain
+        ? "、開拓団の評価+" + result.reputationGain
         : "") +
       "。",
   );
@@ -1765,7 +1765,7 @@ function renderDispatchHistory(container) {
       entry.reward +
       " G" +
       (entry.reputationGain > 0
-        ? "、評判+" + entry.reputationGain
+        ? "、開拓団の評価+" + entry.reputationGain
         : "") +
       (entry.expGain > 0
         ? "、経験値+" +

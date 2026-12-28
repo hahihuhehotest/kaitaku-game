@@ -108,14 +108,14 @@ let INITIAL_OWNED_DISHES = "all";
 // 食材・調味料・飲み物の入手経路（2026-12-12 ユーザー決定でマスター増量）
 // 各マスター品は acquisition を持ち、route で入手経路が決まる：
 //   initial ：最初から持っている（肉・魚・穀物・野菜 各1、調味料2、飲み物3の計9種）
-//   market  ：市場の買い物で入手。area と minInfo がある品は、その地方の
-//             情報度が minInfo 以上になると市場の品揃えに加わる（地域連動）
-//   commerce：商会で買う（価格・解放条件は data/commerce.json。条件なし＝基本品、
-//             条件あり＝地域連動品）
-//   event   ：地域限定イベント（と商会④）でのみ入手（data/region-events.json）
-//   backAlley：裏路地でのみ購入（10の倍数日の朝。怪しい香辛料と飲み物）
+//   market  ：資源集め部門の入手報告で入手。area と minInfo がある品は、
+//             その地方の情報度が minInfo 以上になると候補に加わる（地域連動）
+//   commerce：資材集め部門で買う（価格・解放条件は data/commerce.json。
+//             条件なし＝基本品、条件あり＝地域連動品）
+//   event   ：地域限定イベントでのみ入手（data/region-events.json）
+//   backAlley：行商人からのみ購入（10の倍数日の朝。癖の強い香辛料と飲み物）
 //   derivative：派生飲み物。元の飲み物（acquisition.baseId）を一定杯数
-//             提供すると商会で買えるようになる（2026-12-16 飲み物100種化）
+//             提供すると資材集め部門で買えるようになる（2026-12-16 飲み物100種化）
 // 旧 commerceOnly / eventOnly の印は、読み込み時に route から導出する
 // （data-loader.js の normalizeAcquisition）
 
@@ -242,74 +242,95 @@ const COOKING_NAME_SUFFIX = {
   "生": "仕立て"
 };
 
-// ===== 朝の行動の設定 =====
-// type：cook（酒場で仕込み）、market（市場）、commerce（商会）、
-// plaza（広場）、backAlley（裏路地）、normal（それ以外）
+// ===== 朝の行動の設定（2026-12-28 開拓指揮者リデザイン第4段階）=====
+// type は内部の画面区分で、旧画面を流用する：
+//   cook（食堂でレシピ開発）、market（資源集め部門）、
+//   commerce（資材集め部門／調査部門／工房。dept で切り替える）、
+//   plaza（広場）、backAlley（行商人）、normal（それ以外）
 // 毎日選べる行動（不要なものは、その行を消す）
-// 「開拓本部に行く」は中身のない行き先だったので削除した（2026-12-09 ユーザー指示）
 const MORNING_ACTIONS = [
-  { label: "酒場で仕込みをする", type: "cook" },
-  { label: "市場に行く", type: "market" },
-  { label: "商会に行く", type: "commerce" },
+  { label: "食堂に行く", type: "cook" },
+  { label: "資源集め部門に行く", type: "market" },
+  { label: "資材集め部門に行く", type: "commerce", dept: "materials" },
+  { label: "調査部門に行く", type: "commerce", dept: "survey" },
+  { label: "工房に行く", type: "commerce", dept: "workshop" },
   { label: "広場に行く", type: "plaza" }
 ];
 
+// commerce 画面（旧・商会画面）の部門モード。morning.js が朝の行動の
+// dept を commerceDeptMode（commerce.js のグローバル変数）に入れ、
+// 見出し・説明・選択肢・タブをこの定義で切り替える
+const COMMERCE_DEPT_MODES = {
+  materials: {
+    label: "資材集め部門",
+    prompt: "資材集め部門で何をしますか？"
+  },
+  survey: {
+    label: "調査部門",
+    prompt: "調査部門で何をしますか？"
+  },
+  workshop: {
+    label: "工房",
+    prompt: "工房で何を作りますか？（資源とお金を使って製作物を1つ作る）"
+  }
+};
+
 // 日数が10の倍数の日だけ追加される行動（10日目・20日目・30日目…）
+// 危険を犯して船で単独で来た行商人に会える
 const TEN_DAY_MORNING_ACTIONS = [
-  { label: "裏路地に行く", type: "backAlley" }
+  { label: "行商人に会う", type: "backAlley" }
 ];
 
-// 裏路地で選べる行動（物の購入のみ。2026-12-12 ユーザー決定）
+// 行商人で選べる行動（物の購入のみ）
 // 品物は acquisition.route が "backAlley" の香辛料5種・飲み物4種で、
-// レア度3〜4の怪しい品だけが並ぶ
+// レア度3〜4の癖の強い品だけが並ぶ
 const BACK_ALLEY_OPTIONS = [
   {
     id: "seasonings",
-    label: "怪しい食材を買う",
-    description: "裏路地限定の、癖の強い香辛料を買う"
+    label: "香辛料を買う",
+    description: "行商人だけが持っている、癖の強い香辛料を買う"
   },
   {
     id: "drinks",
-    label: "怪しい飲み物を買う",
-    description: "裏路地限定の、癖の強い飲み物を買う"
+    label: "飲み物を買う",
+    description: "行商人だけが持っている、癖の強い飲み物を買う"
   }
 ];
 
-// 裏路地の価格（レア度ごと）【仮置き】
-// 商会の同レア度（r3=500G・r4=900G）より高く設定する
+// 行商人の価格（レア度ごと）【仮置き】
+// 給料・投資のお金の規模（1人あたり数千G／ターン）に合わせた高値
 const BACK_ALLEY_PRICE_BY_RARITY = {
-  3: 1000,
-  4: 2000
+  3: 10000,
+  4: 20000
 };
 
-// 市場で選べる行動
-// 「店の宣伝をする」は、お金を払うと数日間、一般客が来やすくなる
-// （2026-12-09 ユーザー決定で効果を実装。数値は下の宣伝の設定）
-// 「噂話を聞く」は、少しレアな食材・飲み物の入手条件のヒントが聞ける
-// （2026-12-09 の朝の再編で広場に置いたものを、同日のユーザー訂正で
-//   市場に戻した。冒険者の噂話の方は広場の担当）
-const MARKET_OPTIONS = [
+// 資源集め部門（旧・市場画面）で選べる行動
+// 「入手報告を受ける」：食糧と資材が入り、新しい食材・調味料・飲み物の
+// 種類が1つ手に入ることがある（旧・市場の買い物の流用）。
+// 市場・宣伝は廃止（2026-12-28 第4段階）
+const RESOURCE_DEPT_OPTIONS = [
   {
-    id: "shopping",
-    label: "買い物をする",
-    description: "食材・調味料・飲み物の新しい種類を1つ入手する"
-  },
-  {
-    id: "rumor",
-    label: "噂話を聞く",
-    description: "少しレアな食材・飲み物や、地域限定の品の手がかりが聞ける"
-  },
-  {
-    id: "advertise",
-    label: "店の宣伝をする",
-    description: "お金を払って店を宣伝する（数日間、一般客が来やすくなる）"
+    id: "report",
+    label: "入手報告を受ける",
+    description:
+      "集まった食糧と資材を受け取る。新しい食材・調味料・飲み物の種類が手に入ることもある"
   }
 ];
+// 旧名（morning.js 以外からの参照に備えた互換用）
+const MARKET_OPTIONS = RESOURCE_DEPT_OPTIONS;
 
-// ===== 宣伝の設定（数値はすべて仮置き） =====
-// 市場の宣伝：お金を払うと、一定期間、一般客が来やすくなる
-// （2026-12-09 ユーザー決定。「お金で評判を買う」方式ではなく、
-//   一時的に客足を増やす方式にした）
+// 資源集め部門の入手報告で入る量【仮置き】
+// 食糧はランダムな1種にこの量、資材（木材・鉄・石）はランダムな1種に
+// この量。支援配置の資源集め（1人あたり数単位×2名）とは重ならない
+// 朝の行動1回ぶんの量として置く
+const RESOURCE_DEPT_FOOD_GAIN = 10;
+const RESOURCE_DEPT_MATERIAL_GAIN = 5;
+
+// ===== 宣伝の設定（廃止・旧セーブ互換用） =====
+// 宣伝は2026-12-28 第4段階で廃止し、新規に実行する経路は無い。
+// 以下の定数は、旧セーブの state.advertising の正規化（state.js）や
+// 残存する効果参照が壊れないよう残しているだけ。morning.js が朝に
+// 旧セーブの宣伝効果を消すので、効果が続くこともない
 const MARKET_ADVERTISE_COST = 300; // 【仮置き】費用（G）
 const MARKET_ADVERTISE_DAYS = 3; // 【仮置き】効果の期間（日。宣伝した当日を含む）
 const MARKET_ADVERTISE_MULTIPLIER = 1.5; // 【仮置き】一般客数の倍率（店のキャパ上限は従来どおり効く）
@@ -382,28 +403,60 @@ const SEASONING_FIXED_TAG_CHANCE_CAP = 40;
 const DECORATION_GIFT_CHANCE_PER_FRIENDSHIP = 0.0015; // 友好度100で15％
 const DECORATION_GIFT_CHANCE_MAX = 0.15; // 確率の上限【仮置き】
 
-// 商会で選べる行動（金額を説明に出すので、設定を読み込んだあとに作る）
-// 商会の役割（2026-12-07 のユーザー決定）：
-//   ① 少しレアな食材が手に入る（候補リスト＋解放条件。data/commerce.json、commerce.js）
-//   ② 少しレアな飲み物が手に入る（食材と同じ形）
-//   ③ 情報を買える（市場の噂話の上位版）
-//   ④ 重要な情報を買える（地域限定イベントの発生条件を満たしていれば、
-//      その報酬を直接入手できる。data/region-events.json、region-events.js）
-// ①②④は商会画面のリストから買うので、ここの選択肢は③だけ。
-// 旧「食材を仕入れる」（ランダムに1つ、市場の役割と重なる）は撤去した。
-// 飲み物の仕入れと融資も廃止済み（2026-12-07 の簡素化）。
-function getCommerceOptions() {
+// 工房での製作コスト（装飾品相当の製作物。レア度ごと）【仮置き】
+// 旧・商会での購入価格の代わりに、木材・鉄・石とお金を消費する
+// （decorations.js の craftDecoration）。地域条件（sources.commerce の
+// condition）は製作可否の条件としてそのまま残す。
+// 資源の初期在庫は木材・鉄・石各10、支援配置の資源集めは1人あたり
+// 数単位／ターンなので、レア度1は序盤から、レア度4〜5は貯めてから
+const WORKSHOP_CRAFT_COST_BY_RARITY = {
+  1: { wood: 5, iron: 0, stone: 5, money: 2000 },
+  2: { wood: 10, iron: 5, stone: 5, money: 5000 },
+  3: { wood: 15, iron: 10, stone: 10, money: 10000 },
+  4: { wood: 20, iron: 15, stone: 15, money: 20000 },
+  5: { wood: 30, iron: 25, stone: 25, money: 40000 }
+};
+
+// 資材集め部門の候補リスト（少しレアな食材・調味料・飲み物）の価格倍率
+// 【仮置き】data/commerce.json の price（300〜1800G）に掛けて、
+// 給料・投資のお金の規模に合わせる（commerce.js の getCommerceItemPrice）
+const COMMERCE_PRICE_MULTIPLIER = 10;
+
+// commerce 画面で選べる行動（部門モードごと。金額を説明に出すので、
+// 設定を読み込んだあとに作る）
+//   資材集め部門（materials）：「話をする」（少しレアな品や地域限定の品の
+//     手がかり。旧・市場の噂話の流用）＋候補リストから少しレアな
+//     食材・調味料・飲み物を買う（data/commerce.json、commerce.js）
+//   調査部門（survey）：「調査報告を受ける」（地方の情報・調査が進む。
+//     旧・商会の「情報を買う」の流用。regions.js の buyRegionInfo）
+//   工房（workshop）：選択肢は無く、製作物のリストから作る
+//     （decorations.js の craftDecoration）
+// 旧・商会の救済（「重要な情報を買う」、region-events.js のリスト）は
+// 画面に出さない（2026-12-28 第4段階で廃止）
+function getCommerceOptions(mode) {
+  if (mode === "survey") {
+    return [
+      {
+        id: "buyInfo",
+        label: "調査報告を受ける",
+        description: "地方の情報・調査が進む（" + REGION_INFO_BUY_COST + " G）"
+      }
+    ];
+  }
+  if (mode === "workshop") {
+    return [];
+  }
   return [
     {
-      id: "buyInfo",
-      label: "情報を買う",
-      description: "地方の情報・調査が進む（" + REGION_INFO_BUY_COST + " G）"
+      id: "talk",
+      label: "話をする",
+      description: "少しレアな食材・飲み物や、地域限定の品の手がかりが聞ける"
     }
   ];
 }
 
-// ===== 市場の噂話のセリフ =====
-// 市場の噂話：商会の少しレアな食材・飲み物（commerceOnly）の入手条件の
+// ===== 資材集め部門で話を聞くときのセリフ（旧・市場の噂話） =====
+// 資材集め部門の少しレアな食材・飲み物の入手条件の
 // ヒントを、会話調のセリフで聞ける。条件の種類（data/commerce.json の
 // condition.type）ごとにテンプレートを用意し、数値そのものは言わず、
 // 「よく知ると」「調べつくすと」「開拓が進むと」のような言い回しにする。
@@ -431,12 +484,12 @@ const MARKET_RUMOR_TEXTS = {
   ]
 };
 
-// 市場の噂話で、地域限定イベント（data/region-events.json）のヒントが出る確率【仮置き】
-// 商会レア品のヒント候補と限定イベントのヒント候補の両方があるときだけ使う
-// （片方しか候補が無ければ、そちらが出る）
+// 資材集め部門の話で、地域限定イベント（data/region-events.json）の
+// ヒントが出る確率【仮置き】。少しレアな品のヒント候補と限定イベントの
+// ヒント候補の両方があるときだけ使う（片方しか候補が無ければ、そちらが出る）
 const MARKET_RUMOR_REGION_EVENT_CHANCE = 0.5;
 
-// 市場の噂話：地域限定イベントのヒント文（マスターに rumorText が無いときの汎用文）
+// 資材集め部門の話：地域限定イベントのヒント文（マスターに rumorText が無いときの汎用文）
 // 地域・場所だけを言い、発生条件の数字は出さない
 // {name}：報酬の名前、{area}：地方名、{place}：場所名
 const MARKET_RUMOR_REGION_EVENT_TEXTS = {
@@ -1641,6 +1694,8 @@ const DISPATCH_REWARD_PER_SURVEY = 1;
 const DISPATCH_REPUTATION_SEGMENT = 1;
 const DISPATCH_REPUTATION_COMPLETE = 2;
 const DISPATCH_REPUTATION_CHECKPOINT = 1;
+// 地域解放時の開拓団の評価の上昇【仮置き】（第4段階）
+const REGION_UNLOCK_REPUTATION = 5;
 
 // 場所調査の進行に連動して進む、地域の情報度・街道の係数【仮置き】
 // 新規に進んだ調査度×係数（切り上げ）だけ加わる。
@@ -1825,9 +1880,8 @@ const MEAL_EFFECT_ABILITY_PER_RARITY = 2;
 const MEAL_SHORTAGE_STAMINA_LOSS_RATE = 0.1;
 // 全員用メニューの設定枠数（周期的に回す）【仮置き】
 const ALL_MEMBER_MENU_SLOTS = 3;
-// 朝の市場・買い物で入手する食糧の量【仮置き】
-// （支援配置による資源入手は第3段階。当面の入手経路として流用する）
-const MARKET_FOOD_GAIN = 5;
+// 旧名（資源集め部門の入手報告の食糧量。互換用エイリアス）
+const MARKET_FOOD_GAIN = RESOURCE_DEPT_FOOD_GAIN;
 
 // ===== 支援配置・給料・投資（2026-12-28 開拓指揮者リデザイン第3段階）=====
 // 数値はすべて【仮置き】。処理は js/support.js。
@@ -2114,8 +2168,9 @@ const DRINK_ALCOHOL_CUTOFF_WEAK_CHANCE_BY_IDEAL = {
 };
 
 // 派生飲み物（2026-12-16 飲み物100種化）
-// 元の飲み物を一定杯数提供すると商会で買えるようになる。
+// 元の飲み物を一定杯数提供すると資材集め部門で買えるようになる。
 // しきい値は元のレア度別【仮置き】、価格は派生のレア度別【仮置き】
+// （表示・購入時は COMMERCE_PRICE_MULTIPLIER 倍になる）
 const DRINK_DERIVATIVE_SERVE_THRESHOLD_BY_BASE_RARITY = {
   1: 300,
   2: 250,
@@ -2239,12 +2294,13 @@ const REGION_INFO_EXCHANGE_RELATIONSHIP_BONUS_2 = 2;
 const REGION_INFO_EXCHANGE_RELATIONSHIP_MIN_3 = 75;
 const REGION_INFO_EXCHANGE_RELATIONSHIP_BONUS_3 = 3;
 
-// 市場の「買い物をする」で聞ける噂話で得られる情報【仮置き】（少なめ）
+// 資源集め部門の入手報告のついでに聞ける話で得られる情報【仮置き】（少なめ）
 const REGION_MARKET_RUMOR_GAINS = { info: 1, place: 1 };
 
-// 商会の「情報を買う」【仮置き】
+// 調査部門の「調査報告を受ける」【仮置き】
 // お金を払って、ランダムな地方の情報・調査が多めに進む。竜も当たれば進む。
-const REGION_INFO_BUY_COST = 200;
+// 価格は給料・投資のお金の規模に合わせた
+const REGION_INFO_BUY_COST = 20000;
 const REGION_INFO_BUY_GAINS = { info: 4, road: 3, place: 4, large: 3 };
 const REGION_INFO_BUY_DRAGON_GAIN = 3;
 const REGION_INFO_BUY_DRAGON_CHANCE = 0.4;

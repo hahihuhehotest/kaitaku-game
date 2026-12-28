@@ -1,21 +1,31 @@
 // ===== このファイルについて =====
-// 商会の新しい役割（2026-12-07 のユーザー決定）のうち、
-// 「少しレアな食材・飲み物が手に入る」部分。
+// 旧・商会画面（phase "commerce"）を流用した3部門の画面まわり
+// （2026-12-28 開拓指揮者リデザイン第4段階）。
+// 部門モードはグローバル変数 commerceDeptMode で保持し、
+// morning.js が朝の行動（MORNING_ACTIONS の dept）で切り替える。
+// ui.js 側もこの変数を参照してよい（値は "materials"／"survey"／
+// "workshop"）。見出し・説明文は config.js の COMMERCE_DEPT_MODES。
 //
-// 仕組み：
-// 商会には候補リスト（data/commerce.json）があって、少しレアな食材・調味料・飲み物
-// 27件が「見えて」いる（2026-12-12 に増量。基本品9件は最初から購入可能、
-// 地域連動品18件は解放条件を満たすと購入可能になる）。
-// お金を払って買うと、所持に加わる（1回買えば所持済みで、以後はリストに
-// 「所持済み」と出る）。未解放の候補は条件文つきで見えるので、目標が分かる。
-// 候補の品はマスター側の acquisition.route が "commerce" で、市場の
-// 買い物など通常の入手経路では出てこない。
-// アイテム名・価格・条件・数値はすべて（data/commerce.json）。
+//   資材集め部門（materials）：少しレアな食材・調味料・飲み物の候補
+//     リスト（data/commerce.json）。基本品は最初から購入可能、
+//     地域連動品は解放条件を満たすと購入可能になる。お金を払って
+//     買うと所持に加わる（価格は COMMERCE_PRICE_MULTIPLIER 倍【仮置き】）。
+//     「話をする」（手がかり）は morning.js の listenToMarketRumor。
+//   調査部門（survey）：「調査報告を受ける」だけ。regions.js の
+//     buyRegionInfo を morning.js から使う。候補リストは出さない。
+//   工房（workshop）：装飾品相当の製作物リスト。製作は
+//     decorations.js の craftDecoration（資源＋お金を消費）。
 //
-// 商会のもう1つの役割「情報を買う」は regions.js の buyRegionInfo で、
-// 朝の商会画面（morning.js）から使う。
-// ④「重要な情報を買う」（条件を満たした地域限定イベントの報酬を買う救済）は
-// region-events.js が担当し、このファイルのリスト描画から呼ばれる。
+// 旧・商会の救済「重要な情報を買う」（region-events.js のリスト）は
+// 画面に出さない（廃止）。
+
+// ===== 部門モード =====
+
+// commerce 画面の部門モード："materials"（資材集め部門）／
+// "survey"（調査部門）／"workshop"（工房）。
+// morning.js の morning() が朝の行動の dept で切り替える。
+// 保存しない（その朝の行き先だけの話）
+var commerceDeptMode = "materials";
 
 // ===== 候補とマスターの対応 =====
 
@@ -89,6 +99,11 @@ return entry.kind === kind;
 });
 }
 
+// 候補の実際の価格（data の price に倍率を掛けたもの）【仮置き：config】
+function getCommerceItemPrice(entry) {
+return Math.round(entry.price * COMMERCE_PRICE_MULTIPLIER);
+}
+
 // 派生飲み物の解禁に必要な提供杯数と現在の杯数（表示用）
 function getDerivativeServeProgress(entry) {
 if (!entry.condition || entry.condition.type !== "servedCount") return null;
@@ -140,9 +155,9 @@ if (isItemOwned(commerceStateKind(entry), entry.id)) return "owned";
 return isCommerceConditionMet(entry)? "available": "locked";
 }
 
-// ===== 購入 =====
+// ===== 購入（資材集め部門） =====
 
-// 商会で候補を1つ買う。結果の文章を返す。
+// 資材集め部門で候補を1つ買う。結果の文章を返す。
 // 所持済み・条件未達・所持金不足のときは買えず、その旨の文章を返す
 // （所持金は減らない）。買えたら所持金が価格ぶん減り、所持に加わる。
 function buyCommerceItem(entryId) {
@@ -151,8 +166,10 @@ return e.id === entryId;
 });
 
 if (!entry) {
-return "その品物は商会にありません。";
+return "その品物は資材集め部門にありません。";
 }
+
+const price = getCommerceItemPrice(entry);
 
 const master = getCommerceMasterItem(entry);
 const name = master? master.name: entry.name;
@@ -175,20 +192,20 @@ entry.conditionText +
 );
 }
 
-if (money < entry.price) {
+if (money < price) {
 return (
 kindLabel +
 "「" +
 name +
 "」を買うには " +
-entry.price +
+price +
 " G が必要ですが、所持金が " +
 money +
 " G しかありません。"
 );
 }
 
-money -= entry.price;
+money -= price;
 giveItem(commerceStateKind(entry), entry.id);
 
 // 買えたら、その日の朝の行動は確定する（朝の行動に戻れなくなる。morning.js）
@@ -197,14 +214,14 @@ markMorningActed();
 updateStatus();
 
 const message =
-"商会で" +
+"資材集め部門で" +
 kindLabel +
 "「" +
 name +
 "」（レア度" +
 (master? master.rarity: "?") +
 "）を買った（" +
-entry.price +
+price +
 " G）。" +
 (entry.kind === "drink"? "出せる飲み物の種類が増えた。": "") +
 (master && master.description? "\n" + master.description: "");
@@ -214,7 +231,7 @@ addLog(day + "日目：" + message.replace(/\n/g, " "));
 return message;
 }
 
-// ===== 商会画面のリスト表示 =====
+// ===== commerce 画面のリスト表示 =====
 
 
 // 解放条件に対する現在の自分の値を文にする（条件が無い品は空）
@@ -252,6 +269,7 @@ function buildCommerceRow(entry) {
 const master = getCommerceMasterItem(entry);
 const name = master? master.name: entry.name;
 const itemState = getCommerceItemState(entry);
+const price = getCommerceItemPrice(entry);
 
 const wrapper = document.createElement("div");
 wrapper.className = "market-option";
@@ -262,7 +280,7 @@ name +
 "（レア度" +
 (master? master.rarity: "?") +
 "）：" +
-entry.price +
+price +
 " G";
 
 // 属性1行（買う判断の材料。図鑑まで行かなくて済むように）
@@ -297,11 +315,14 @@ const status = document.createElement("p");
 if (itemState === "owned") {
 status.textContent = "所持済み";
 } else if (itemState === "available") {
-status.textContent = "購入できます";
+status.textContent =
+money >= price
+? "購入できます"
+: "所持金不足（所持金 " + money + " G）";
 
 const button = document.createElement("button");
 button.type = "button";
-button.textContent = "買う（" + entry.price + " G）";
+button.textContent = "買う（" + price + " G）";
 button.addEventListener("click", function () {
 purchaseCommerceItemFromList(entry.id);
 });
@@ -321,29 +342,43 @@ wrapper.appendChild(status);
 return wrapper;
 }
 
-// ===== 商会のカテゴリ別タブ =====
-// 全カテゴリを縦一列に出すと長く、「営業準備へ進む」と購入結果が
-// 最下部に埋もれるため、タブで1カテゴリだけ出す（2026-12-22）。
-// 派生飲み物は飲み物タブの中に並ぶ（getCommerceEntries が混ぜる）。
-// 「情報を買う」（③）はタブの上の選択肢のまま、「重要な情報を買う」
-// （④）は「重要な情報」タブ。選んでいるタブは保存しない
+// ===== commerce 画面のカテゴリ別タブ（部門モードで切り替える） =====
+// 資材集め部門：食材／調味料／飲み物の3タブ（派生飲み物は飲み物タブ）。
+// 工房：製作物の1タブだけ。調査部門：タブもリストも出さない。
+// 旧・商会の救済「重要な情報」タブは廃止し、パネルは常時隠す。
+// 選んでいるタブは保存しない
 var commerceTab = "ingredient";
 
 const COMMERCE_TABS = [
-{ key: "ingredient", label: "食材", panelId: "commercePanelIngredient" },
-{ key: "seasoning", label: "調味料", panelId: "commercePanelSeasoning" },
-{ key: "drink", label: "飲み物", panelId: "commercePanelDrink" },
-{ key: "decoration", label: "装飾品", panelId: "commercePanelDecoration" },
-{ key: "info", label: "重要な情報", panelId: "commercePanelInfo" },
+{ key: "ingredient", label: "食材", panelId: "commercePanelIngredient", modes: ["materials"] },
+{ key: "seasoning", label: "調味料", panelId: "commercePanelSeasoning", modes: ["materials"] },
+{ key: "drink", label: "飲み物", panelId: "commercePanelDrink", modes: ["materials"] },
+{ key: "decoration", label: "製作物", panelId: "commercePanelDecoration", modes: ["workshop"] },
 ];
 
+// 今の部門モードで出すタブの定義一覧
+function getCommerceTabsForMode() {
+return COMMERCE_TABS.filter(function (def) {
+return def.modes.includes(commerceDeptMode);
+});
+}
+
 // タブのボタンを描き、選んでいるカテゴリのパネルだけ出す
+// （モード外のパネルと旧・救済パネルは隠す）
 function renderCommerceTabs() {
+const tabs = getCommerceTabsForMode();
+
+// モードを切り替えた直後などで選択タブがモード外なら、先頭に寄せる
+if (tabs.length > 0 && !tabs.some(function (def) { return def.key === commerceTab; })) {
+commerceTab = tabs[0].key;
+}
+
 const tabBar = document.getElementById("commerceTabBar");
 if (tabBar) {
 tabBar.replaceChildren();
+tabBar.hidden = tabs.length === 0;
 
-COMMERCE_TABS.forEach(function (def) {
+tabs.forEach(function (def) {
 const button = document.createElement("button");
 button.type = "button";
 button.textContent = def.label;
@@ -362,14 +397,24 @@ tabBar.appendChild(button);
 COMMERCE_TABS.forEach(function (def) {
 const panel = document.getElementById(def.panelId);
 if (panel) {
-panel.hidden = commerceTab !== def.key;
+panel.hidden = commerceTab !== def.key || !def.modes.includes(commerceDeptMode);
 }
 });
+
+// 旧・商会救済（「重要な情報を買う」）のパネルは画面に出さない
+const infoPanel = document.getElementById("commercePanelInfo");
+if (infoPanel) {
+infoPanel.hidden = true;
+}
 }
 
-// 候補リスト（食材・調味料・飲み物）を描き直す（商会画面を開いたときと、購入のあとに呼ぶ）
+// リストを描き直す（commerce 画面を開いたときと、購入・製作のあとに呼ぶ）
+// 資材集め部門では候補リスト、工房では製作物リストだけを描く。
+// 調査部門ではリストを描かない（タブ・パネルの表示切り替えだけ）
 function renderCommerceLists() {
 renderCommerceTabs();
+
+if (commerceDeptMode === "materials") {
 const kinds = [
 { kind: "ingredient", containerId: "commerceRareIngredients"},
 { kind: "seasoning", containerId: "commerceRareSeasonings"},
@@ -386,19 +431,20 @@ getCommerceEntries(def.kind).forEach(function (entry) {
 container.appendChild(buildCommerceRow(entry));
 });
 });
+}
 
-// 装飾品の購入欄（decorations.js が描く）
+if (commerceDeptMode === "workshop") {
+// 製作物のリスト（decorations.js が描く）
 if (typeof renderDecorationCommerceList === "function") {
 renderDecorationCommerceList();
 }
-
-// ④「重要な情報を買う」の購入欄（region-events.js が描く）
-if (typeof renderRegionEventCommerceList === "function") {
-renderRegionEventCommerceList();
-}
 }
 
-// リストの購入ボタンから買う（結果を商会の結果欄に出し、リストと所持金を更新する）
+// 旧・商会救済（「重要な情報を買う」、region-events.js のリスト）は
+// 廃止のため描かない
+}
+
+// リストの購入ボタンから買う（結果を commerce 画面の結果欄に出し、リストと所持金を更新する）
 function purchaseCommerceItemFromList(entryId) {
 if (phase!== "commerce") return;
 

@@ -27,7 +27,7 @@ function setSaveStatus(message) {
   document.getElementById("saveStatus").textContent = message;
 }
 
-// 営業準備の画面に、赤字でメッセージを出す
+// 派遣の準備の画面に、赤字でメッセージを出す
 function showPrepMessage(message) {
   const el = document.getElementById("prepMessage");
   el.textContent = message;
@@ -59,13 +59,20 @@ function updateStatus() {
   const phaseNames = {
     dispatchReport: "派遣の報告",
     morning: "朝の行動",
-    cooking: "酒場で仕込み",
-    market: "市場",
-    commerce: "商会",
+    cooking: "食堂でレシピ開発",
+    market: "資源集め部門",
+    commerce:
+      typeof commerceDeptMode !== "undefined" &&
+      commerceDeptMode === "survey"
+        ? "調査部門"
+        : typeof commerceDeptMode !== "undefined" &&
+            commerceDeptMode === "workshop"
+          ? "工房"
+          : "資材集め部門",
     plaza: "広場",
-    backAlley: "裏路地",
-    preparation: "営業準備",
-    tavern: "酒場の営業"
+    backAlley: "行商人",
+    preparation: "派遣の準備",
+    tavern: "冒険者との会話・派遣"
   };
 
   document.getElementById("phase").textContent = phaseNames[phase];
@@ -81,7 +88,7 @@ function updateStatus() {
     phase !== "preparation";
   document.getElementById("tavernSection").hidden = phase !== "tavern";
 
-  // フェーズが変わったら（朝の行動→行き先→営業準備→営業→翌朝など）、
+  // フェーズが変わったら（朝の行動→行き先→派遣の準備→会話・派遣→翌朝など）、
   // 画面の先頭に戻す。同じフェーズ内の更新では位置を保つ
   if (phase !== lastPhaseForScroll) {
     lastPhaseForScroll = phase;
@@ -96,7 +103,7 @@ function updateStatus() {
   renderDispatchStatus(document.getElementById("dispatchStatus"));
   renderDispatchHistory(document.getElementById("dispatchHistory"));
 
-  // 店主への依頼（「調査状況」のビューに出す）と、今日の達成イベント
+  // 開拓団長への依頼（「調査状況」のビューに出す）と、今日の達成イベント
   renderShopRequests(document.getElementById("shopRequestsMorning"));
   renderShopRequestEvents();
 
@@ -306,7 +313,7 @@ function renderAdventurerInfo(adventurer, container) {
       : 1);
   container.appendChild(level);
 
-  // 店主との関係（友好度と、好みの判明率の2軸）
+  // 開拓指揮者との関係（友好度と、好みの判明率の2軸）
   const friendshipLine = document.createElement("p");
   friendshipLine.textContent =
     "友好度：" + getFriendship(adventurer.id) + " / " + FRIENDSHIP_MAX;
@@ -418,16 +425,16 @@ function renderAdventurerInfo(adventurer, container) {
   container.appendChild(createRatingLegend());
 }
 
-// 営業終了文言の人数を、その日の実際の来客数で書き直す。
-// 来客は営業開始（openTavern）で決まるため、初期描画の時点では
-// ロスター全員の人数になってしまう。openTavern の抽選後にも呼ぶこと。
+// 対応終了文言の人数を、その日の実際の相手の人数で書き直す。
+// 相手は派遣の準備を終えたとき（openTavern）に決まるため、初期描画の
+// 時点ではロスター全員の人数になってしまう。openTavern の後にも呼ぶこと。
 function updateAllTalkedMessage() {
   const visitorCount = getTodaysVisitorCount();
   document.getElementById("allTalkedMessage").textContent =
     visitorCount > 0
       ? "今日の冒険者" + visitorCount +
-        "人への対応が終わりました。営業を終了できます。"
-      : "今日は冒険者の来店がありませんでした。営業を終了できます。";
+        "人への対応が終わりました。派遣を決められます。"
+      : "今日は会話・派遣の相手がいません。1日の結果へ進めます。";
 }
 
 function renderAdventurers() {
@@ -456,7 +463,7 @@ function renderAdventurers() {
     heading.appendChild(race);
 
     // 冒険者の情報パネルは大きいので、アコーディオン（details）にして
-    // 普段は閉じておく。営業中のカードが1画面に収まるようにするため。
+    // 普段は閉じておく。会話中のカードが1画面に収まるようにするため。
     // 中身の div（id="info{index}"）は従来どおり renderAdventurerInfo で描く
     const infoDetails = document.createElement("details");
     infoDetails.className = "adventurer-info-details";
@@ -471,7 +478,7 @@ function renderAdventurers() {
     renderAdventurerInfo(adventurer, info);
     infoDetails.appendChild(info);
 
-    // 料理と飲み物への反応（来店時に tavern.js の showAdventurer が描く）
+    // 旧・料理と飲み物への反応欄（第4段階で撤去。表示されない）
     const reaction = document.createElement("div");
     reaction.id = "reaction" + index;
     reaction.className = "dialogue";
@@ -565,13 +572,13 @@ var telopExpansionStage = -1;
 
 const TELOP_GUIDES = {
   morning: "朝の行動を選んでください",
-  cooking: "仕込みをしましょう",
-  market: "市場に来ています",
-  commerce: "商会に来ています",
+  cooking: "食堂でレシピを開発しましょう",
+  market: "資源集め部門からの報告です",
+  commerce: "資材集め部門に来ています",
   plaza: "広場に来ています",
-  backAlley: "裏路地に来ています",
-  preparation: "営業の準備をしましょう",
-  tavern: "営業中です"
+  backAlley: "行商人が来ています",
+  preparation: "派遣の準備をしましょう",
+  tavern: "冒険者と会話し、派遣を決めましょう"
 };
 
 function getTelopBucket(phaseName) {
@@ -671,7 +678,7 @@ function checkExpansionTelop() {
   if (canExpand()) {
     if (telopExpansionStage !== stage) {
       telopExpansionStage = stage;
-      pushTelop("増築が可能になりました（店の情報の画面で増築できます）");
+      pushTelop("施設の拡張が可能になりました（開拓団の情報の画面で拡張できます）");
     }
   } else if (telopExpansionStage === stage) {
     // いったん不可能に戻ったら、次に可能になったときにまた知らせる
@@ -730,7 +737,7 @@ function showView(viewName) {
 }
 
 // ===== 調査状況ビューのタブ切り替え =====
-// 調査進捗／派遣の記録／店主への依頼を同時に出すと縦に長くなるので、
+// 調査進捗／派遣の記録／開拓団長への依頼を同時に出すと縦に長くなるので、
 // タブで1つだけ出す（表示の切り替えだけ。内容の描画は updateStatus が
 // 各コンテナに対して常時行っている）。
 
@@ -765,17 +772,17 @@ function showDispatchTab(tabName) {
     });
 }
 
-// ===== 店の情報のビュー =====
-// 店の規模（増築段階）と、所持している食材・調味料・飲み物・料理の一覧。
+// ===== 開拓団の情報のビュー =====
+// 開拓団の施設（拡張段階）と、所持している食材・調味料・飲み物・料理の一覧。
 // 全部を同時に出すと縦に長くなるので、タブで1項目だけ出す。
 
-// 店の情報のタブ（"scale"：規模・増築／"menu"：メニュー設定／
+// 開拓団の情報のタブ（"scale"：施設・拡張／"menu"：メニュー設定／
 // "ingredients"：食材／"seasonings"：調味料／"drinks"：飲み物／
-// "dishes"：料理／"decorations"：装飾品）
+// "dishes"：料理／"decorations"：製作物）
 var shopInfoTab = "scale";
 
 const SHOP_INFO_TABS = [
-  { key: "scale", label: "規模・増築" },
+  { key: "scale", label: "施設・拡張" },
   { key: "support", label: "支援配置" },
   { key: "meals", label: "食事・資源" },
   { key: "menu", label: "メニュー" },
@@ -783,7 +790,7 @@ const SHOP_INFO_TABS = [
   { key: "seasonings", label: "調味料" },
   { key: "drinks", label: "飲み物" },
   { key: "dishes", label: "料理" },
-  { key: "decorations", label: "装飾品" }
+  { key: "decorations", label: "製作物" }
 ];
 
 function createShopInfoBox(lines) {
@@ -839,13 +846,12 @@ function renderShopInfo() {
   }
 }
 
-// 「規模・増築」タブ：今の増築段階と次の条件を出し、
-// 条件を満たしていればその場で増築できる（操作は tavern.js の
-// renderExpansion / doExpansion をそのまま使う。2026-12-08 に
-// 営業準備の画面からこのタブへ移設した）
+// 「施設・拡張」タブ：今の拡張段階と次の条件を出し、
+// 条件を満たしていればその場で拡張できる（操作は tavern.js の
+// renderExpansion / doExpansion をそのまま使う）
 function buildShopScalePanel(container) {
   const scaleHeading = document.createElement("h3");
-  scaleHeading.textContent = "店の規模・増築";
+  scaleHeading.textContent = "開拓団の施設・拡張";
   container.appendChild(scaleHeading);
 
   const box = document.createElement("div");
@@ -955,7 +961,7 @@ function buildShopMealsPanel(container) {
   container.appendChild(recipeBox);
 }
 
-// メニュー設定の判断材料：判明している好みの傾向と、現在の足切り段階。
+// メニュー設定の判断材料：判明している好みの傾向。
 // 集計に使うのは knowledge に判明として入っている分だけ
 // （未判明の好みは一切使わない・漏らさない）
 function buildMenuJudgmentText() {
@@ -1084,47 +1090,13 @@ function buildMenuJudgmentText() {
     lines.push("特殊タグ：" + tagParts.join("、"));
   }
 
-  // 現在の足切り段階と、次段階の評判（config の表から作る）
-  function cutoffLine(label, table, currentCount) {
-    const next = table
-      .filter(function(entry) {
-        return entry.minReputation > reputation;
-      })
-      .sort(function(a, b) {
-        return a.minReputation - b.minReputation;
-      })[0];
-    return (
-      label +
-      "の足切り：現在" +
-      currentCount +
-      "項目" +
-      (next
-        ? "（評判" + next.minReputation + "で" + next.count + "項目）"
-        : "（最大段階）")
-    );
-  }
-  lines.push(
-    cutoffLine(
-      "料理",
-      DISH_CUTOFF_COUNT_BY_REPUTATION,
-      getDishCutoffCount(reputation),
-    ) +
-      "／" +
-      cutoffLine(
-        "飲み物",
-        DRINK_CUTOFF_COUNT_BY_REPUTATION,
-        getDrinkCutoffCount(reputation),
-      ),
-  );
-
   return lines.join("\n");
 }
 
 // 「メニュー」タブ：メニュー料理と、出す飲み物の設定
-// （2026-12-20 に営業準備画面から移設。いつでも変更でき、
-//   営業準備で「このメニューで営業を開始する」を押した時点の
-//   設定がその日のメニューとして確定する。営業中に変更しても
-//   その日の営業には影響せず、次回の営業開始から反映される）
+// （いつでも変更でき、派遣の準備で「この内容で進める」を押した時点の
+//   設定がその日のメニューとして確定する。会話・派遣中に変更しても
+//   その日には影響せず、次回から反映される）
 // 選択UIそのものは dishes.js の renderDishSelect と
 // tavern.js の renderDrinkSelect が、ここに作る欄へ描く
 function buildShopMenuPanel(container) {
@@ -1135,8 +1107,8 @@ function buildShopMenuPanel(container) {
   const note = document.createElement("p");
   note.textContent =
     "メニュー料理と、出す飲み物はここでいつでも変更できます。" +
-    "営業準備で「このメニューで営業を開始する」を押した時点の設定で" +
-    "その日は営業し、営業中の変更は次回の営業開始から反映されます。";
+    "派遣の準備で「この内容で進める」を押した時点の設定が" +
+    "その日のメニューとして確定し、変更は次回から反映されます。";
   container.appendChild(note);
 
   // 判断材料（判明している好みの傾向と足切り段階）を上部に出す
@@ -1386,7 +1358,7 @@ function buildShopDishesPanel(container) {
 }
 
 // ===== 冒険者の情報のビュー =====
-// 加入済みの冒険者を表で一覧する（営業中の来客カードとは別の一覧。
+// 加入済みの冒険者を表で一覧する（会話中のカードとは別の一覧。
 // 未加入プールは出さない）。
 // 全員分は縦に長いので、ROSTER_PAGE_SIZE 人ずつのページネーションにする。
 // 表の上に「能力」「料理の好み」「飲み物の好み」の切替ボタンを置き、
@@ -1734,7 +1706,7 @@ function createRosterNameCell(adventurer) {
   ) {
     const returnIn =
       state.adventurerProgress[adventurer.id].awayUntilDay - day + 1;
-    suffix = "（派遣中・あと" + returnIn + "日で来店）";
+    suffix = "（派遣中・あと" + returnIn + "日で帰還）";
   }
   cell.textContent = adventurer.name + suffix;
   return cell;
@@ -1833,7 +1805,7 @@ function createRosterAbilityTable(list) {
 // 好みの表：料理（名前／食材／濃さ／調理法／ｽﾀﾝｽ）と
 // 飲み物（名前／種類／度数／香り／口当）を別々の5列表にする。
 // ボタン名が「料理の好み／飲み物の好み」なので、見出しは軸名の1段だけ。
-// 軸名は短縮表記（ｽﾀﾝｽ・口当）。特殊な好みは来店カードの情報パネルでのみ表示する。
+// 軸名は短縮表記（ｽﾀﾝｽ・口当）。特殊な好みは会話カードの情報パネルでのみ表示する。
 // list は表示する冒険者の配列（ページネーションで絞った分）、
 // category は "dish"（料理）か "drink"（飲み物）
 const ROSTER_PREF_AXIS_LABELS = {

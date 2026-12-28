@@ -547,10 +547,16 @@ function checkRegionUnlocks() {
   if (newly.length === 0) return [];
 
   newly.forEach(function (area) {
-    addLog(day + "日目：" + area + "の地方への道が開けた。");
+    // 地域解放で開拓団の評価が上がる【仮置き：config】
+    reputation += REGION_UNLOCK_REPUTATION;
+    addLog(
+      day + "日目：" + area + "の地方への道が開けた（開拓団の評価 +" +
+        REGION_UNLOCK_REPUTATION + "）。",
+    );
 
     if (typeof pushTelop === "function") {
-      pushTelop(area + "の地方への道が開けた");
+      pushTelop(area + "の地方への道が開けた（開拓団の評価 +" +
+        REGION_UNLOCK_REPUTATION + "）");
     }
   });
 
@@ -833,13 +839,13 @@ function applyMarketRumor() {
   );
 }
 
-// 商会の「情報を買う」：お金を払って、ランダムな地方の情報・調査が多めに進む
+// 調査部門の「調査報告を受ける」：お金を払って、ランダムな地方の情報・調査が多めに進む
 // 竜の情報は REGION_INFO_BUY_DRAGON_CHANCE の確率で当たったときだけ増える。
 // お金が足りなければ何も消費せず、その旨の文章を返す。
 function buyRegionInfo() {
   if (money < REGION_INFO_BUY_COST) {
     return (
-      "情報を買うには " +
+      "調査報告を受けるには " +
       REGION_INFO_BUY_COST +
       " G が必要ですが、所持金が " +
       money +
@@ -867,7 +873,7 @@ function buyRegionInfo() {
   updateStatus();
 
   return (
-    "商会で情報を買った（" +
+    "調査部門で調査報告を受けた（" +
     REGION_INFO_BUY_COST +
     " G）。" +
     area +

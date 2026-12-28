@@ -1,6 +1,6 @@
 // ===== このファイルについて =====
-// 店の装飾品：所持・装備の管理、効果の集計（最大値ルール）、
-// 商会での購入欄、店の情報の「装飾品」タブ、冒険者の手土産。
+// 店の装飾品（製作物）：所持・装備の管理、効果の集計（最大値ルール）、
+// 工房での製作欄、店の情報の「装飾品」タブ、冒険者の手土産。
 // マスタは data/decorations.json、設定は config.js の装飾品の節。
 // 効果そのものの数値はすべて【仮置き】（マスタ側の effect.value）。
 //
@@ -241,7 +241,7 @@ return "冒険者同士が険悪になっても、" + percent + "％の確率で
 case "pairExtraBonus":
 return "冒険者同士の良イベントで、追加イベントの発生率 +" + percent + "ポイント";
 case "generalBonus":
-return "一般客 +" + effect.value + "人";
+return "開拓拠点の賑わい +" + effect.value + "（現在は表示のみ）";
 case "abilityBoost":
 return "調査のチェックポイント判定で" + getDecorationAbilityLabel(effect.ability) + " +" + effect.value;
 case "evalBonus":
@@ -323,18 +323,29 @@ lines.push(describeDecorationEffect({ effect: { kind: kind, value: value}}));
 return lines;
 }
 
-// ===== 商会での購入（レア食材・飲み物と同じ枠組み） =====
+// ===== 工房での製作（旧・商会での購入の置き換え） =====
+// 装飾品マスター・設置・全体効果はそのまま流用し、入手だけを
+// 工房での製作に替える（2026-12-28 第4段階）。製作コストは
+// レア度別の木材・鉄・石＋お金（config.js の
+// WORKSHOP_CRAFT_COST_BY_RARITY【仮置き】）。
+// sources.commerce がある品だけが製作でき、その condition（地域条件）は
+// 製作可否の条件として残す。資源・お金が足りなければ作れず、
+// 何も消費しない。
 
-// 商会に並ぶ装飾品の一覧（sources.commerce がある品だけ。
-// 遺品・イベント入手の品は商会には出ない）
+// 工房で製作できる製作物の一覧（sources.commerce がある品だけ。
+// 手土産・イベント入手の品は工房には出ない）
 function getDecorationCommerceItems() {
 return decorationsData.filter(function (item) {
 return item.sources && item.sources.commerce;
 });
 }
+// 新しい呼び方（同じもの）
+function getWorkshopCraftItems() {
+return getDecorationCommerceItems();
+}
 
 // 解放条件を満たしているか（条件が無ければ常に true）
-// 条件の判定は商会のレア品と同じ isCommerceConditionMet を使う
+// 条件の判定は資材集め部門のレア品と同じ isCommerceConditionMet を使う
 function isDecorationCommerceAvailable(item) {
 if (!item ||!item.sources ||!item.sources.commerce) {
 return false;
@@ -346,8 +357,8 @@ return true;
 return isCommerceConditionMet({ condition: condition});
 }
 
-// その装飾品の商会での状態："owned"（所持済み）／"available"（買える）／
-// "locked"（条件未達）／"unavailable"（商会では売っていない）
+// その製作物の工房での状態："owned"（所持済み）／"available"（作れる）／
+// "locked"（条件未達）／"unavailable"（工房では作れない）
 function getDecorationShopState(item) {
 if (!item) {
 return "unavailable";
@@ -361,62 +372,147 @@ return "unavailable";
 return isDecorationCommerceAvailable(item)? "available": "locked";
 }
 
-// 装飾品を商会で買う。結果の文章を返す
-function buyDecoration(id) {
+// 製作コスト（レア度ごと。config.js）【仮置き】
+function getWorkshopCraftCost(item) {
+const rarity = item && Number.isInteger(item.rarity)? item.rarity: 1;
+const clamped = Math.min(5, Math.max(1, rarity));
+return WORKSHOP_CRAFT_COST_BY_RARITY[clamped];
+}
+
+// 資源の表示名（meals.js の getResourceLabel があれば使う）
+function workshopResourceLabel(key) {
+if (typeof getResourceLabel === "function") {
+return getResourceLabel(key);
+}
+return { wood: "木材", iron: "鉄", stone: "石" }[key] || key;
+}
+
+// 製作コストを1行の文字列にする（例：「木材10・鉄5・石5・5000 G」。
+// 0の資源は省く）
+function formatWorkshopCraftCost(cost) {
+const parts = [];
+["wood", "iron", "stone"].forEach(function (key) {
+if (cost[key] > 0) {
+parts.push(workshopResourceLabel(key) + cost[key]);
+}
+});
+if (cost.money > 0) {
+parts.push(cost.money + " G");
+}
+return parts.length > 0? parts.join("・"): "なし";
+}
+
+// 製作に足りない分の文の一覧（足りていれば空配列）
+// 例：["木材あと3", "お金あと2000 G"]
+function getWorkshopCraftShortages(cost) {
+const shortages = [];
+["wood", "iron", "stone"].forEach(function (key) {
+const owned =
+typeof getResourceAmount === "function"? getResourceAmount(key): 0;
+if (owned < cost[key]) {
+shortages.push(workshopResourceLabel(key) + "あと" + (cost[key] - owned));
+}
+});
+if (money < cost.money) {
+shortages.push("お金あと" + (cost.money - money) + " G");
+}
+return shortages;
+}
+
+// 製作物を工房で1つ作る。結果の文章を返す。
+// 所持済み・条件未達・資源不足・お金不足のときは作れず、
+// 資源もお金も消費しない。作れたらコストを消費して所持に加わり、
+// 朝の行動は確定する
+function craftDecoration(id) {
 const item = getDecorationById(id);
 
 if (!item) {
-return "その装飾品は取り扱っていません。";
+return "その製作物は取り扱っていません。";
 }
 
 if (!item.sources ||!item.sources.commerce) {
-return "「" + item.name + "」は商会では売っていません。";
+return "「" + item.name + "」は工房では作れません。";
 }
 
 if (isDecorationOwned(item.id)) {
-return "装飾品「" + item.name + "」は、もう持っています。";
+return "製作物「" + item.name + "」は、もう持っています。";
 }
 
 if (!isDecorationCommerceAvailable(item)) {
 return (
-"装飾品「" + item.name + "」は、まだ条件を満たしていません（条件：" +
+"製作物「" + item.name + "」は、まだ条件を満たしていません（条件：" +
 (item.sources.commerce.conditionText || "不明") + "）。"
 );
 }
 
-if (money < item.price) {
+const cost = getWorkshopCraftCost(item);
+const shortages = getWorkshopCraftShortages(cost);
+
+if (shortages.length > 0) {
 return (
-"装飾品「" + item.name + "」を買うには " + item.price +
-"G 必要です（今は " + money + "G です）。"
+"製作物「" + item.name + "」を作るには " +
+formatWorkshopCraftCost(cost) +
+" が必要ですが、足りません（不足：" + shortages.join("・") + "）。"
 );
 }
 
-money -= item.price;
+// ここまで来たら全コストを払える。念のため、消費に失敗したら
+// 消費済みの分を戻して、何も消費しない状態で終える
+const consumed = [];
+let consumeFailed = false;
+["wood", "iron", "stone"].forEach(function (key) {
+if (consumeFailed || cost[key] <= 0) return;
+if (typeof consumeResource === "function" && consumeResource(key, cost[key])) {
+consumed.push(key);
+} else {
+consumeFailed = true;
+}
+});
+if (consumeFailed) {
+consumed.forEach(function (key) {
+if (typeof addResource === "function") {
+addResource(key, cost[key]);
+}
+});
+return "製作物「" + item.name + "」を作れませんでした。（資源が足りません）";
+}
+
+money -= cost.money;
 giveDecoration(item.id);
 markMorningActed();
 updateStatus();
 
 addLog(
-"商会で装飾品「" + item.name + "」（レア度" + item.rarity + "）を買った（" +
-item.price + "G）。店の情報の「装飾品」タブで設置できる。",
+"工房で製作物「" + item.name + "」（レア度" + item.rarity + "）を作った（" +
+formatWorkshopCraftCost(cost) + "）。設置は開拓団の情報からできる。",
 );
 
 return (
-"商会で装飾品「" + item.name + "」（レア度" + item.rarity + "）を買いました（" +
-item.price + "G）。店の情報の「装飾品」タブで設置できます。"
+"工房で製作物「" + item.name + "」（レア度" + item.rarity + "）を作りました（" +
+formatWorkshopCraftCost(cost) + "）。設置は開拓団の情報からできます。"
 );
 }
 
-// 商会の一覧の装飾品の行を作る
+// 旧名（互換用。製作に置き換えた）
+function buyDecoration(id) {
+return craftDecoration(id);
+}
+
+// 工房の一覧の製作物の行を作る
 function buildDecorationCommerceRow(item) {
 const row = document.createElement("div");
 row.className = "market-option";
+
+const cost = getWorkshopCraftCost(item);
+const shopState = getDecorationShopState(item);
+const shortages =
+shopState === "available"? getWorkshopCraftShortages(cost): [];
 
 const head = document.createElement("p");
 head.textContent =
 item.name +
 "（" + (DECORATION_PLACE_LABELS[item.placeType] || item.placeType) +
-"・レア度" + item.rarity + "）：" + item.price + "G";
+"・レア度" + item.rarity + "）：製作コスト " + formatWorkshopCraftCost(cost);
 row.appendChild(head);
 
 const effectLine = document.createElement("p");
@@ -424,22 +520,28 @@ effectLine.textContent = "効果：" + describeDecorationEffect(item);
 row.appendChild(effectLine);
 
 const statusLine = document.createElement("p");
-const shopState = getDecorationShopState(item);
 
 if (shopState === "owned") {
-statusLine.textContent = "所持済みです。店の情報の「装飾品」タブで設置できます。";
+statusLine.textContent = "所持済みです。設置は開拓団の情報からできます。";
+} else if (shopState === "available" && shortages.length === 0) {
+statusLine.textContent = "製作できます。";
 } else if (shopState === "available") {
-statusLine.textContent = "購入できます。";
+statusLine.textContent =
+"材料・お金が足りません（不足：" + shortages.join("・") + "）。";
 } else {
 statusLine.textContent =
-"まだ購入できません（条件：" + (item.sources.commerce.conditionText || "不明") + "）。";
+"まだ製作できません（条件：" + (item.sources.commerce.conditionText || "不明") + "）。";
 }
 row.appendChild(statusLine);
 
 if (shopState === "available") {
 const button = document.createElement("button");
 button.type = "button";
-button.textContent = "「" + item.name + "」を買う（" + item.price + "G）";
+button.textContent =
+shortages.length === 0
+? "「" + item.name + "」を作る（" + formatWorkshopCraftCost(cost) + "）"
+: "材料・お金が足りません";
+button.disabled = shortages.length > 0;
 button.addEventListener("click", function () {
 purchaseDecorationFromList(item.id);
 });
@@ -449,7 +551,7 @@ row.appendChild(button);
 return row;
 }
 
-// 商会画面の装飾品の購入欄を描く（commerce.js の renderCommerceLists から呼ばれる）
+// 工房画面の製作物リストを描く（commerce.js の renderCommerceLists から呼ばれる）
 function renderDecorationCommerceList() {
 const box = document.getElementById("commerceDecorations");
 if (!box) {
@@ -461,7 +563,7 @@ box.replaceChildren();
 const items = getDecorationCommerceItems();
 if (items.length === 0) {
 const empty = document.createElement("p");
-empty.textContent = "今は取り扱いがありません。";
+empty.textContent = "今は製作できるものがありません。";
 box.appendChild(empty);
 return;
 }
@@ -470,20 +572,24 @@ items.forEach(function (item) {
 box.appendChild(buildDecorationCommerceRow(item));
 });
 }
+// 新しい呼び方（同じもの）
+function renderWorkshopCraftList() {
+renderDecorationCommerceList();
+}
 
-// 商会の一覧から装飾品を買う（ボタンの処理）
+// 工房の一覧から製作物を作る（ボタンの処理）
 function purchaseDecorationFromList(id) {
 const result = document.getElementById("commerceResult");
 
 if (phase!== "commerce") {
 if (result) {
-result.textContent = "今は商会にいません。";
+result.textContent = "今は工房にいません。";
 result.hidden = false;
 }
 return;
 }
 
-const message = buyDecoration(id);
+const message = craftDecoration(id);
 
 if (result) {
 result.textContent = message;
@@ -492,6 +598,10 @@ result.hidden = false;
 
 renderCommerceLists();
 updateStatus();
+}
+// 新しい呼び方（同じもの）
+function craftDecorationFromList(id) {
+purchaseDecorationFromList(id);
 }
 
 // ===== 冒険者の手土産 =====
@@ -527,7 +637,7 @@ giveDecoration(item.id);
 
 addLog(
 adventurer.name + "が手土産に「" + item.name + "」を持ってきてくれた。" +
-"店の情報の「装飾品」タブで設置できる。",
+"開拓団の情報の「製作物」タブで設置できる。",
 );
 pushTelop(
 adventurer.name + "が手土産に「" + item.name + "」を持ってきてくれた",

@@ -1,32 +1,31 @@
 // ===== このファイルについて =====
-// 店主への依頼：派遣調査とは別枠で、店主（プレイヤー）に
+// 開拓団長への依頼：派遣調査とは別枠で、開拓団長（プレイヤー）に
 // 「〇〇という料理を作ってほしい」と頼まれる依頼の仕組み。
 //
-// 発生は毎ターン1回だけの確率判定（営業準備へ進むとき。
-// 営業準備への遷移で processDailyShopRequests を呼ぶ）。
+// 発生は毎ターン1回だけの確率判定（派遣の準備へ進むとき。
+// 派遣の準備への遷移で processDailyShopRequests を呼ぶ）。
 // 対象は、所持しているレア度3以上の食材・調味料からランダムに1つ選ぶ
 // （新しい食材を使う動機づけ。持っていない品を求められることはない）。
 // 条件は「その品で生成した料理＋指定項目（濃さ／調理法／スタイルなど）」で、
-// 指定項目の数は評判が高いほど増える。
+// 指定項目の数は開拓団の評価が高いほど増える。
 //
 // 達成の流れ：
-//   条件に合う料理がメニューとして出された日（営業開始時）、または
-//   冒険者が食べてくれた日に、報酬が支払われて依頼達成になる
-//   （tavern.js の openTavern／showAdventurer から
+//   条件に合う料理がメニューとして用意された日（派遣の準備を終えたとき）に、
+//   報酬が支払われて依頼達成になる（tavern.js の openTavern から
 //   processShopRequestsForServedDish を呼ぶ。
 //   料理を作っただけでは達成にならない。出した料理そのものは消費されない）。
 //
 // 数値はどれも config.js の【仮置き】設定を使う。
 
 // ===== 達成イベントの記録（その日だけ。保存しない）=====
-// 達成したときにここへ貯めておき、営業準備の画面に出す。
-// （達成は営業開始時に起きるので、その文は営業中の画面と記録にも残る）
+// 達成したときにここへ貯めておき、派遣の準備の画面に出す。
+// （達成は派遣の準備を終えたときに起きるので、その文は記録にも残る）
 // 記録（ログ）にも同じ文が残るので、読み直しても内容は追える。
 var shopRequestEvents = [];
 
 // ===== 依頼の基本 =====
 
-// 店主への依頼の一覧を返す（state がまだ無いときは空）
+// 開拓団長への依頼の一覧を返す（state がまだ無いときは空）
 function getShopRequests() {
   if (!state || !Array.isArray(state.shopRequests)) return [];
   return state.shopRequests;
@@ -69,7 +68,7 @@ function buildRequestSpecText(spec) {
 // 依頼1件を、短い文章にする（記録などに使う）
 function shopRequestToText(request) {
   return (
-    "店主への依頼「" +
+    "開拓団長への依頼「" +
     buildRequestSpecText(request.spec) +
     "」（依頼人：" +
     request.requesterName +
@@ -81,7 +80,7 @@ function shopRequestToText(request) {
   );
 }
 
-// 仕込み画面の上部に、進行中の店主への依頼を1行ずつ出す
+// 食堂のレシピ開発画面の上部に、進行中の開拓団長への依頼を1行ずつ出す
 // （作る前に条件・期限・報酬を確認できるように。無い日は欄ごと隠す）
 function renderCookingShopRequests() {
   const box = document.getElementById("cookingShopRequests");
@@ -94,7 +93,7 @@ function renderCookingShopRequests() {
     return;
   }
 
-  const lines = ["店主への依頼（条件に合う料理を出すと達成）"];
+  const lines = ["開拓団長への依頼（条件に合う料理を出すと達成）"];
   requests.forEach(function (request) {
     lines.push(
       "・「" +
@@ -128,7 +127,7 @@ function calculateRequestReward(spec) {
   );
 }
 
-// 評判に応じた指定項目の数を返す（config の表を上から判定）
+// 開拓団の評価に応じた指定項目の数を返す（config の表を上から判定）
 function getRequestFieldCount() {
   const currentReputation = typeof reputation === "number" ? reputation : 0;
 
@@ -196,7 +195,7 @@ function getRequestFieldCandidates(kind, item) {
 
 // 依頼の条件を作る。対象にできる品が無ければ null
 // 指定項目は、候補の軸から重複なしでランダムに選び、値もランダムに決める。
-// 項目数は評判で増えるが、候補の軸の数を超えない
+// 項目数は開拓団の評価で増えるが、候補の軸の数を超えない
 function generateRequestSpec() {
   const targets = getShopRequestTargets();
   if (targets.length === 0) return null;
@@ -228,7 +227,7 @@ function generateRequestSpec() {
   };
 }
 
-// 店主への依頼を1件作って、一覧に加える。
+// 開拓団長への依頼を1件作って、一覧に加える。
 // 上限に達しているか、対象にできる品が無ければ null
 // 依頼人は町の人などの名前を候補から選ぶ
 function createShopRequest() {
@@ -330,7 +329,7 @@ function getPreferenceKnowledge(adventurer) {
   return { revealed: revealed, total: total, ratio: ratio };
 }
 
-// 店主とその冒険者の「関係性」を返す（0〜100）
+// 開拓指揮者とその冒険者の「関係性」を返す（0〜100）
 // 2つの軸（友好度と、好みの判明率）の平均。情報交換のボーナスに使う
 function getRelationshipScore(adventurer) {
   const friendship = getFriendship(adventurer.id);
@@ -359,7 +358,7 @@ function tickShopRequestDeadlines() {
     if (request.deadlineTurns <= 0) {
       addLog(
         day +
-          "日目：店主への依頼「" +
+          "日目：開拓団長への依頼「" +
           buildRequestSpecText(request.spec) +
           "」（" +
           request.requesterName +
@@ -373,8 +372,8 @@ function tickShopRequestDeadlines() {
   state.shopRequests = remaining;
 }
 
-// 1日に1回だけ、店主への依頼の期限処理と、新しい依頼の発生判定を行う
-// 呼ぶタイミングは依頼（斡旋）の処理と同じ「朝の行動が終わって、営業準備へ進むとき」
+// 1日に1回だけ、開拓団長への依頼の期限処理と、新しい依頼の発生判定を行う
+// 呼ぶタイミングは「朝の行動が終わって、派遣の準備へ進むとき」
 // （morning.js の morning()／finishMarket()／finishCommerce()、dishes.js の finishCooking()）
 // 先に期限を進めてから新しい依頼を足すので、届いたばかりの依頼の期限は減らない
 function processDailyShopRequests() {
@@ -403,7 +402,7 @@ function processDailyShopRequests() {
           "が届いた。",
       );
 
-      pushTelop(request.requesterName + "から店主への依頼が届いた");
+      pushTelop(request.requesterName + "から開拓団長への依頼が届いた");
     }
   }
 
@@ -435,7 +434,7 @@ function shopRequestMatchesDish(request, dish) {
   });
 }
 
-// その日に出された料理（メニュー料理／冒険者が食べてくれた料理）について呼ぶ。
+// その日に用意されたメニュー料理について呼ぶ。
 // 条件に合う依頼があれば達成処理をする。
 // 料理を作った（生成した）だけでは呼ばれないので、達成にはならない。
 // 出した料理そのものは消費されない。
@@ -452,21 +451,20 @@ function processShopRequestsForServedDish(dish) {
       return;
     }
 
-    // 達成：報酬と評判を払う
+    // 達成：報酬と開拓団の評価を払う
     const reward = calculateRequestReward(request.spec);
     money += reward;
     reputation += REQUEST_REWARD_REPUTATION;
 
     const message =
-      request.requesterName +
-      "が来て、「" +
+      "条件に合う料理「" +
       dish.name +
-      "」を食べてくれた！" +
-      "店主への依頼「" +
+      "」を用意できた！" +
+      "開拓団長への依頼「" +
       buildRequestSpecText(request.spec) +
       "」を達成。報酬 " +
       reward +
-      "G、評判 +" +
+      "G、開拓団の評価 +" +
       REQUEST_REWARD_REPUTATION +
       "。";
 
@@ -476,7 +474,7 @@ function processShopRequestsForServedDish(dish) {
 
     pushTelop(
       request.requesterName +
-        "の店主への依頼を達成した（報酬 " +
+        "の開拓団長への依頼を達成した（報酬 " +
         reward +
         "G）",
     );
@@ -492,7 +490,7 @@ function processShopRequestsForServedDish(dish) {
 
 // ===== 表示 =====
 
-// 店主への依頼を、表として表示する（依頼一覧と同じ summary-table を使う）
+// 開拓団長への依頼を、表として表示する（依頼一覧と同じ summary-table を使う）
 function renderShopRequests(container) {
   if (!container) return;
 
@@ -502,7 +500,7 @@ function renderShopRequests(container) {
 
   if (requests.length === 0) {
     const empty = document.createElement("p");
-    empty.textContent = "現在、店主への依頼はありません。";
+    empty.textContent = "現在、開拓団長への依頼はありません。";
     container.appendChild(empty);
     return;
   }
@@ -552,8 +550,7 @@ function renderShopRequests(container) {
   container.appendChild(table);
 }
 
-// 今日達成した店主への依頼のイベントを、営業準備の画面に出す
-// （達成は営業開始時に起きるので、営業準備へ進んだときに見えるようにする）
+// 今日達成した開拓団長への依頼のイベントを、派遣の準備の画面に出す
 function renderShopRequestEvents() {
   const container = document.getElementById("shopRequestEventsPrep");
   if (!container) return;
@@ -569,7 +566,7 @@ function renderShopRequestEvents() {
   }
 
   container.textContent =
-    "【店主への依頼の達成】\n" +
+    "【開拓団長への依頼の達成】\n" +
     todays
       .map(function (event) {
         return event.text;
