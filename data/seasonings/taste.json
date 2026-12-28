@@ -1,0 +1,118 @@
+[
+  {
+    "id": "taste_001",
+    "name": "濃厚醤油",
+    "rarity": 1,
+    "value": "heavy",
+    "food_text": "濃厚醤油の",
+    "description": "油脂やコクを活かした重厚な味わいにする",
+    "acquisition": {
+      "route": "market"
+    }
+  },
+  {
+    "id": "taste_002",
+    "name": "甘辛だれ",
+    "rarity": 2,
+    "value": "strong",
+    "food_text": "甘辛だれの",
+    "description": "甘みと塩気をしっかり効かせた、濃いめの味わいにする",
+    "acquisition": {
+      "route": "commerce"
+    }
+  },
+  {
+    "id": "taste_003",
+    "name": "岩塩",
+    "rarity": 1,
+    "value": "normal",
+    "food_text": "岩塩の",
+    "description": "素材の味を邪魔しない、ほどよい味わいにする",
+    "acquisition": {
+      "route": "initial"
+    }
+  },
+  {
+    "id": "taste_004",
+    "name": "柑橘ぽん酢",
+    "rarity": 3,
+    "value": "light",
+    "food_text": "柑橘ぽん酢の",
+    "description": "酸味と香りで、さっぱりと軽い味わいにする",
+    "acquisition": {
+      "route": "market",
+      "area": "南東",
+      "minInfo": 60
+    }
+  },
+  {
+    "id": "natural_sea_salt",
+    "name": "天然海塩",
+    "rarity": 4,
+    "value": "normal",
+    "food_text": "天然海塩の",
+    "description": "南の入り江で採れる塩。まろやかな甘みがある",
+    "acquisition": {
+      "route": "event"
+    }
+  },
+  {
+    "id": "taste_005",
+    "name": "浜塩",
+    "rarity": 2,
+    "value": "normal",
+    "food_text": "浜塩の",
+    "description": "浜で天日干しした塩。海のミネラルで味わい深い",
+    "acquisition": {
+      "route": "market",
+      "area": "南",
+      "minInfo": 60
+    }
+  },
+  {
+    "id": "taste_006",
+    "name": "黒蜜だれ",
+    "rarity": 4,
+    "value": "strong",
+    "food_text": "黒蜜だれの",
+    "description": "黒蜜を煮詰めたたれ。濃厚な甘みで料理を重厚に仕上げる",
+    "acquisition": {
+      "route": "commerce"
+    }
+  },
+  {
+    "id": "taste_007",
+    "name": "珊瑚塩",
+    "rarity": 3,
+    "value": "normal",
+    "food_text": "珊瑚塩の",
+    "description": "珊瑚の海で採れる塩。ほのかな甘みと清らかな塩味",
+    "acquisition": {
+      "route": "commerce"
+    }
+  },
+  {
+    "id": "taste_008",
+    "name": "臓腑蜜",
+    "rarity": 4,
+    "value": "heavy",
+    "food_text": "臓腑蜜の",
+    "description": "獣の臓腑を煮詰めたような、黒く重い甘み。口に残る鉄の味が消えない",
+    "fixedTag": "珍味",
+    "acquisition": {
+      "route": "backAlley"
+    }
+  },
+  {
+    "id": "taste_009",
+    "name": "酸牙酢",
+    "rarity": 3,
+    "value": "light",
+    "food_text": "酸牙酢の",
+    "description": "牙を溶かすと噂されるほど鋭い酸味の酢。舌先が痺れて疼く",
+    "fixedTag": "酸味",
+    "acquisition": {
+      "route": "backAlley"
+    }
+  }
+]

@@ -1,0 +1,104 @@
+[
+  {
+    "id": "style_001",
+    "name": "豪快スパイス",
+    "rarity": 1,
+    "value": "bold",
+    "food_text": "豪快スパイスの",
+    "description": "大ぶりに、大胆に味を付ける荒々しい香辛料。豪快な仕上がりになる",
+    "acquisition": {
+      "route": "market"
+    }
+  },
+  {
+    "id": "style_002",
+    "name": "花塩",
+    "rarity": 3,
+    "value": "refined",
+    "food_text": "花塩の",
+    "description": "ひと振りで整う上品な塩。精緻な仕上がりになる",
+    "acquisition": {
+      "route": "commerce"
+    }
+  },
+  {
+    "id": "style_003",
+    "name": "田舎味噌",
+    "rarity": 1,
+    "value": "simple",
+    "food_text": "田舎味噌の",
+    "description": "どこか懐かしい素朴な味噌。飾らない仕上がりになる",
+    "acquisition": {
+      "route": "market"
+    }
+  },
+  {
+    "id": "style_004",
+    "name": "謎の発酵エキス",
+    "rarity": 4,
+    "value": "avant_garde",
+    "food_text": "謎の発酵エキスの",
+    "description": "出どころ不明の発酵調味料。前衛的な仕上がりになる",
+    "acquisition": {
+      "route": "commerce"
+    }
+  },
+  {
+    "id": "style_005",
+    "name": "荒塩胡椒",
+    "rarity": 2,
+    "value": "bold",
+    "food_text": "荒塩胡椒の",
+    "description": "粗く砕いた塩と胡椒。豪快な味付けに仕上がる",
+    "acquisition": {
+      "route": "market"
+    }
+  },
+  {
+    "id": "style_006",
+    "name": "燻製スパイス",
+    "rarity": 3,
+    "value": "bold",
+    "food_text": "燻製スパイスの",
+    "description": "燻した香辛料のブレンド。燻香が料理に力強さを与える",
+    "acquisition": {
+      "route": "market",
+      "area": "北東",
+      "minInfo": 60
+    }
+  },
+  {
+    "id": "style_007",
+    "name": "雪山の香草塩",
+    "rarity": 3,
+    "value": "refined",
+    "food_text": "雪山の香草塩の",
+    "description": "雪山の香草を混ぜた塩。清らかな香りで素材の味を引き立てる",
+    "acquisition": {
+      "route": "commerce"
+    }
+  },
+  {
+    "id": "style_008",
+    "name": "毒花のエキス",
+    "rarity": 5,
+    "value": "avant_garde",
+    "food_text": "毒花のエキスの",
+    "description": "毒花から抽出したエキス。少量で料理に妖しい深みを与える",
+    "acquisition": {
+      "route": "event"
+    }
+  },
+  {
+    "id": "style_009",
+    "name": "蟲惑粉",
+    "rarity": 4,
+    "value": "avant_garde",
+    "food_text": "蟲惑粉の",
+    "description": "耳の奥で羽音がする気がする粉末。香りは甘く、後味だけが異様に辛い",
+    "fixedTag": "スパイシー",
+    "acquisition": {
+      "route": "backAlley"
+    }
+  }
+]

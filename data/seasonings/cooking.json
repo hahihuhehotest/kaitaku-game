@@ -1,0 +1,116 @@
+[
+  {
+    "id": "cooking_001",
+    "name": "香ばし塩",
+    "rarity": 1,
+    "value": "grill",
+    "food_text": "香ばし塩の",
+    "description": "直火で焼くと香りが立つ塩。焼き物に仕立てる",
+    "acquisition": {
+      "route": "initial"
+    }
+  },
+  {
+    "id": "cooking_002",
+    "name": "骨出汁",
+    "rarity": 2,
+    "value": "soup",
+    "food_text": "骨だしの",
+    "description": "じっくり煮出した旨みの強い出汁。汁物に仕立てる",
+    "acquisition": {
+      "route": "commerce"
+    }
+  },
+  {
+    "id": "cooking_003",
+    "name": "赤ワインソース",
+    "rarity": 3,
+    "value": "stew",
+    "food_text": "赤ワインの",
+    "description": "長く煮込むほど深みが出るソース。煮込みに仕立てる",
+    "acquisition": {
+      "route": "commerce"
+    }
+  },
+  {
+    "id": "cooking_004",
+    "name": "冷涼ハーブ",
+    "rarity": 2,
+    "value": "raw",
+    "food_text": "冷涼ハーブの",
+    "description": "火を通さず素材の鮮度を活かすためのハーブ。生で仕立てる",
+    "acquisition": {
+      "route": "commerce"
+    }
+  },
+  {
+    "id": "cooking_005",
+    "name": "昆布出汁",
+    "rarity": 1,
+    "value": "soup",
+    "food_text": "昆布出汁の",
+    "description": "昆布の旨みを引いた出汁。煮物や汁物をまろやかに仕上げる",
+    "acquisition": {
+      "route": "market"
+    }
+  },
+  {
+    "id": "cooking_006",
+    "name": "氷河ハーブ",
+    "rarity": 3,
+    "value": "raw",
+    "food_text": "氷河ハーブの",
+    "description": "氷河のほとりで採れるハーブ。清涼感のある香りで料理を引き締める",
+    "acquisition": {
+      "route": "market",
+      "area": "北西",
+      "minInfo": 60
+    }
+  },
+  {
+    "id": "cooking_007",
+    "name": "潮風出汁",
+    "rarity": 3,
+    "value": "soup",
+    "food_text": "潮風出汁の",
+    "description": "海の幸を煮出した出汁。潮の香りが料理に深みを与える",
+    "acquisition": {
+      "route": "commerce"
+    }
+  },
+  {
+    "id": "cooking_008",
+    "name": "氷河の雫ハーブ",
+    "rarity": 4,
+    "value": "raw",
+    "food_text": "氷河の雫ハーブの",
+    "description": "氷河の雫を受けて育つハーブ。澄んだ香りが料理を清らかに仕上げる",
+    "acquisition": {
+      "route": "event"
+    }
+  },
+  {
+    "id": "cooking_009",
+    "name": "斬り裂きワサビ",
+    "rarity": 4,
+    "value": "raw",
+    "food_text": "斬り裂きワサビの",
+    "description": "刃物で切り裂かれたような刺激のワサビ",
+    "fixedTag": "激辛",
+    "acquisition": {
+      "route": "backAlley"
+    }
+  },
+  {
+    "id": "cooking_010",
+    "name": "死灰の燻塩",
+    "rarity": 3,
+    "value": "grill",
+    "food_text": "死灰の燻塩の",
+    "description": "燃え尽きた骨のような灰色の塩。焼くほどに焦げた匂いが濃くなる",
+    "fixedTag": "焦げ",
+    "acquisition": {
+      "route": "backAlley"
+    }
+  }
+]
