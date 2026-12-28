@@ -1,0 +1,1071 @@
+/* ============================================================
+   酒場経営ゲーム テーマ：「夜の酒場・暖炉の灯り」
+   濃い茶黒の地に、琥珀色の光が差す配色。
+   ============================================================ */
+:root {
+  color-scheme: dark;
+  --bg: #17100a;
+  --panel-top: #2b1a0d;
+  --panel-bottom: #241708;
+  --panel-border: #6b4a26;
+  --inset: #1e1208;
+  --inset-border: #4a3016;
+  --text: #f0e2c8;
+  --muted: #bfa77f;
+  --accent: #e8a33d;
+  --accent-bright: #ffb84d;
+  --heading: #f2c063;
+  --serif: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho",
+    "YuMincho", "Noto Serif JP", "MS PMincho", serif;
+  --sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic",
+    "YuGothic", "Noto Sans JP", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--sans);
+  max-width: 720px;
+  margin: 0 auto;
+  /* 下は固定ナビ（#bottomNav）に隠れないよう、ナビの高さぶん空ける */
+  padding: 16px 14px 108px;
+  background:
+    radial-gradient(1100px 480px at 50% -120px, rgba(232, 163, 61, 0.17), rgba(232, 163, 61, 0) 62%),
+    radial-gradient(700px 300px at 85% 0, rgba(255, 140, 40, 0.07), rgba(255, 140, 40, 0) 60%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+/* ---------- ヘッダー（木の看板の帯） ---------- */
+#gameHeader {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  background: linear-gradient(180deg, #33200e, #1d1108);
+  border: 1px solid var(--panel-border);
+  border-bottom: 2px solid var(--accent);
+  border-radius: 12px;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.55),
+    0 2px 14px rgba(232, 163, 61, 0.22);
+  padding: 10px 14px 12px;
+  margin-bottom: 14px;
+}
+#gameHeader h1 {
+  font-family: var(--serif);
+  font-size: 23px;
+  letter-spacing: 0.08em;
+  margin: 0;
+  color: #f5cf87;
+  text-shadow: 0 0 14px rgba(255, 170, 60, 0.35);
+}
+#versionLabel {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.status-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+}
+.status-strip p {
+  margin: 0;
+  font-size: 15px;
+}
+.status-strip span {
+  font-weight: bold;
+  color: var(--accent-bright);
+  font-size: 17px;
+}
+
+/* ---------- テロップ（簡易アナウンスの帯） ---------- */
+#telopBar {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  background: linear-gradient(180deg, #33200e, #241708);
+  border: 1px solid var(--panel-border);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 9px 14px;
+  margin: 12px 0;
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.4),
+    0 0 12px rgba(232, 163, 61, 0.12);
+}
+#telopLabel {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 0.12em;
+  color: var(--accent-bright);
+}
+#telopText {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text);
+}
+
+/* ---------- パネル（セクション） ---------- */
+section {
+  background: linear-gradient(180deg, var(--panel-top), var(--panel-bottom));
+  border: 1px solid var(--panel-border);
+  padding: 16px;
+  margin: 12px 0;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+h2 {
+  font-family: var(--serif);
+  font-size: 20px;
+  letter-spacing: 0.05em;
+  color: var(--heading);
+  margin: 2px 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(232, 163, 61, 0.35);
+}
+h3 {
+  font-family: var(--serif);
+  font-size: 17px;
+  color: var(--heading);
+  margin: 16px 0 8px;
+}
+h4 {
+  font-size: 15px;
+  color: var(--heading);
+  margin: 12px 0 6px;
+}
+
+/* ---------- 保存とリセット（アコーディオン） ---------- */
+/* 普段は閉じておき、メイン画面の高さを節約する。<details> なので
+   section のパネルスタイルはこちらで付け直す */
+#systemSection {
+  background: linear-gradient(180deg, var(--panel-top), var(--panel-bottom));
+  border: 1px solid var(--panel-border);
+  padding: 16px;
+  margin: 12px 0;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+#systemSection summary {
+  font-family: var(--serif);
+  font-size: 20px;
+  letter-spacing: 0.05em;
+  color: var(--heading);
+  cursor: pointer;
+}
+#systemSection[open ] summary {
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(232, 163, 61, 0.35);
+}
+
+/* ---------- タブ（依頼状況・店の情報） ---------- */
+.tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.tab-bar button {
+  background: #2a1a0e;
+  color: #e8c98f;
+  border: 1px solid var(--panel-border);
+  font-weight: normal;
+  box-shadow: none;
+}
+.tab-bar button:hover:not(:disabled) {
+  filter: none;
+  border-color: var(--accent);
+}
+.tab-bar button.active {
+  background: linear-gradient(180deg, #f2b04a, #dd9426);
+  color: #2a1806;
+  border-color: #8a5a17;
+  font-weight: bold;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* ---------- アコーディオン（details）の見出し ---------- */
+#ownedDishDetails {
+  margin: 12px 0;
+}
+#ownedDishDetails summary,
+.adventurer-info-details summary {
+  font-weight: bold;
+  color: var(--heading);
+  cursor: pointer;
+  margin: 8px 0;
+}
+#ownedDishDetails .info-box,
+.adventurer-info-details .info-box {
+  margin-top: 6px;
+}
+
+/* ---------- 冒険者一覧のページ送り ---------- */
+.roster-page-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.roster-page-label {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---------- ボタン・入力 ---------- */
+button {
+  padding: 12px 14px;
+  margin: 4px;
+  font-size: 16px;
+  font-family: inherit;
+  font-weight: bold;
+  border-radius: 8px;
+  border: 1px solid #8a5a17;
+  background: linear-gradient(180deg, #f2b04a, #dd9426);
+  color: #2a1806;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+/* システム系（保存・リセット）のボタンは副ボタン扱い */
+#systemSection button {
+  background: #2a1a0e;
+  color: #e8c98f;
+  border: 1px solid var(--panel-border);
+  font-weight: normal;
+  box-shadow: none;
+}
+#systemSection button:hover:not(:disabled) {
+  filter: none;
+  border-color: var(--accent);
+}
+button:disabled { opacity: 0.65; color: #4a3418; cursor: not-allowed; }
+select:disabled { opacity: 0.65; color: #cbb489; }
+
+select,
+input {
+  font-size: 16px;
+  font-family: inherit;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  background: #1d1108;
+  color: var(--text);
+  padding: 12px;
+}
+select {
+  display: block;
+  width: 100%;
+  margin: 8px 0 16px;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 1px;
+}
+label {
+  display: block;
+  font-weight: bold;
+  margin-top: 12px;
+  color: var(--heading);
+}
+
+.status, .progress {
+  font-weight: bold;
+  color: var(--accent-bright);
+}
+
+/* ---------- 内側の箱 ---------- */
+.menu-box, .dialogue, .info-box {
+  padding: 12px;
+  background: var(--inset);
+  border: 1px solid var(--inset-border);
+  border-radius: 8px;
+  line-height: 1.8;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+.adventurer {
+  background: linear-gradient(180deg, #31200f, #271806);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 14px;
+  margin: 12px 0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+.adventurer h3 {
+  margin-top: 0;
+  font-size: 19px;
+  color: #f5cf87;
+}
+.dialogue { margin-top: 10px; }
+/* 冒険者同士のイベント画面の会話（話者名＋セリフ） */
+#pairEventDialogue p { margin: 5px 0; }
+#pairEventDialogue .speaker {
+  font-weight: bold;
+  color: var(--heading);
+}
+#pairEventResult { margin-top: 10px; }
+.info-box p { margin: 5px 0; }
+.cook-box {
+  border: 1px dashed #8a6134;
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+}
+.cook-box h3 { margin-top: 0; }
+.market-option {
+  margin: 14px 0;
+}
+.market-option p {
+  margin: 2px 6px 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+/* 営業準備の料理・酒の選択枠（プルダウン）は、1枠ずつ縦に並べる */
+#dishSelectBox select,
+#drinkSelectBox select {
+  display: block;
+  margin: 6px 0;
+}
+.owned-summary {
+  font-size: 13px;
+  color: var(--muted);
+}
+.loan-group-label {
+  margin: 10px 0 2px;
+  font-weight: bold;
+  color: var(--heading);
+}
+
+/* 同じ名前の料理ができたときの、選択の表示 */
+.choice-box {
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+  background: #33200d;
+  box-shadow: 0 0 16px rgba(232, 163, 61, 0.25);
+}
+.choice-box h3 { margin-top: 0; }
+
+/* ---------- 表 ---------- */
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 8px 0;
+  font-size: 14px;
+}
+.compare-table th,
+.compare-table td {
+  border: 1px solid #5a3d1e;
+  padding: 6px 4px;
+  text-align: center;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.compare-table th {
+  background: #3a2410;
+  color: var(--heading);
+}
+.compare-table tr.diff td {
+  background: rgba(232, 163, 61, 0.22);
+  font-weight: bold;
+}
+
+/* 営業結果・依頼一覧などの表（旧 index.html 内蔵スタイルを移設） */
+.summary-table {
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-size: 14px;
+}
+.summary-table th,
+.summary-table td {
+  border: 1px solid #5a3d1e;
+  padding: 4px 10px;
+}
+.summary-table th {
+  background: #3a2410;
+  color: var(--heading);
+  text-align: left;
+  white-space: nowrap;
+}
+.summary-table td.num,
+.summary-table th.num {
+  text-align: right;
+}
+
+/* 図鑑（世界の情報の食材・調味料・酒タブ） */
+.encyclopedia-legend {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 4px 0 8px;
+}
+.encyclopedia-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.encyclopedia-table th,
+.encyclopedia-table td {
+  border: 1px solid #5a3d1e;
+  padding: 4px 6px;
+  text-align: left;
+  line-height: 1.4;
+  vertical-align: top;
+}
+.encyclopedia-table th {
+  background: #3a2410;
+  color: var(--heading);
+  white-space: nowrap;
+}
+.encyclopedia-table td.encyclopedia-name {
+  font-weight: bold;
+}
+.encyclopedia-table td.encyclopedia-rarity {
+  text-align: center;
+  white-space: nowrap;
+}
+.encyclopedia-table tr.encyclopedia-group td {
+  background: rgba(232, 163, 61, 0.12);
+  color: var(--heading);
+  font-weight: bold;
+}
+/* 所持済みは白字（通常色）のまま。名前だけ判明は灰色、未発見はさらに薄く */
+.encyclopedia-table tr.encyclopedia-known td {
+  color: #9a8d76;
+}
+.encyclopedia-table tr.encyclopedia-unknown td {
+  color: #6e6152;
+}
+.encyclopedia-description {
+  font-size: 12px;
+  font-weight: normal;
+  color: var(--muted);
+}
+
+/* 好みの表 */
+.pref-table {
+  width: 100%;
+  max-width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 6px 0 10px;
+  font-size: 13px;
+  white-space: normal;
+}
+.pref-table th,
+.pref-table td {
+  border: 1px solid #5a3d1e;
+  padding: 4px 2px;
+  text-align: center;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.pref-table th {
+  /* 列幅は colgroup（ui.js の createPrefTable）で明示する */
+  background: #3a2410;
+  color: var(--heading);
+  font-weight: bold;
+}
+.pref-table td.pref-empty {
+  /* 空セルにも枠線と地色を付ける。透明だと値が4つの行の右端が
+     度数（値5つ）の行より手前で終わって見え、度数行だけが
+     右へ突出して見えるため、全行の右端をそろえる */
+  background: rgba(255, 255, 255, 0.02);
+}
+.pref-name {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.pref-score {
+  display: block;
+  font-size: 16px;
+  font-weight: bold;
+}
+/* 評価色（ダーク地でも判別できるよう、濃色の上に透ける色味で段階を表す） */
+.rating-5 { background: rgba(74, 222, 128, 0.55); }
+.rating-4 { background: rgba(132, 204, 57, 0.18); }
+.rating-3 { background: rgba(240, 226, 200, 0.10); }
+.rating-2 { background: rgba(240, 226, 200, 0.05); }
+.rating-1 { background: rgba(238, 130, 80, 0.16); }
+.rating-0 { background: rgba(238, 130, 80, 0.10); }
+.rating-m1 { background: rgba(238, 100, 70, 0.30); }
+.rating-m2 { background: rgba(238, 100, 70, 0.48); }
+.rating-unknown { background: rgba(255, 255, 255, 0.03); color: #97835f; }
+.pref-legend {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.action-note {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 8px 0 0;
+}
+/* 対応の4ボタン（好みの会話／能力の会話／情報交換／雑談）と
+   依頼斡旋フェイズの各冒険者の行 */
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 0;
+}
+.action-buttons button {
+  flex: 0 1 auto;
+  margin: 0;
+}
+.brokerage-row {
+  margin: 6px 0;
+  /* 固定ヘッダーの下に潜らないよう、スクロール先に余白を持たせる */
+  scroll-margin-top: 132px;
+}
+.brokerage-row select {
+  margin-right: 4px;
+  max-width: 100%;
+}
+/* 派遣フェイズ：3人分＋確定ボタンがなるべく1画面に収まるよう圧縮する */
+.dispatch-heading {
+  margin: 4px 0 2px;
+  font-weight: bold;
+}
+.dispatch-note {
+  margin: 2px 0 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+section {
+  scroll-margin-top: 132px;
+}
+
+/* ---------- 営業中（冒険者対応）の圧縮 ----------
+   メニュー要約とカードを詰めて、会話ボタンが画面内に収まるようにする。
+   情報は消さず、詳細は折りたたみ（メニューの詳細／冒険者の情報）に残す */
+#tavernBusinessStep h2 {
+  margin-bottom: 6px;
+}
+#tavernBusinessStep h3 {
+  margin: 10px 0 4px;
+}
+#tavernResult:empty {
+  display: none;
+}
+#tavernBusinessStep #activeMenu {
+  padding: 8px 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+#activeMenuDetails summary {
+  margin: 4px 0;
+  font-size: 14px;
+  color: var(--heading);
+  cursor: pointer;
+}
+#talkCount {
+  margin: 4px 0;
+}
+#adventurerList .adventurer {
+  padding: 10px 12px;
+  margin: 8px 0;
+}
+#adventurerList .adventurer .progress {
+  margin: 0;
+  font-size: 14px;
+}
+#adventurerList .adventurer h3 {
+  margin: 2px 0 0;
+}
+.race-inline {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: normal;
+  color: var(--muted);
+}
+#adventurerList .adventurer-info-details summary {
+  margin: 4px 0;
+}
+#adventurerList .dialogue {
+  padding: 8px 10px;
+  line-height: 1.5;
+}
+/* 対応ボタンと「次の冒険者へ」の行は、下部ナビの上に貼り付けて
+   スクロール中でも押せるようにする（ボタンが全部隠れている間は
+   高さ0になるので、帯だけが残ることはない）。
+   背景と上境界線を付け、スクロール時に背後の本文がボタンの
+   隙間から透けて重なっても読めるようにする */
+#adventurerList .action-buttons {
+  position: sticky;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: 25;
+}
+/* ボタンが全部隠れている間は帯を出さない */
+#adventurerList .action-buttons:has(> button:not([hidden])) {
+  padding: 8px 6px;
+  /* 下の疑似要素（28px）が自然位置で会話文やカード下端を覆わないよう、
+     そのぶんの余白を流れの中に確保する */
+  margin-bottom: 28px;
+  background: linear-gradient(180deg, var(--panel-top), var(--panel-bottom));
+  border-top: 1px solid var(--panel-border);
+  border-radius: 8px 8px 0 0;
+  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.55);
+}
+/* ボタン列の下端から下部ナビまでの隙間を背景で覆い、本文の断片が
+   半分見えないようにする。ボタン列は bottom:84px に貼り付き、
+   下部ナビの上端は約61px（＋セーフエリア）なので、隙間は約23px。
+   疑似要素を28px伸ばしてナビの裏まで届かせる（ナビは z-index 30 で
+   上にあるため、ナビ自体を覆うことはない） */
+#adventurerList .action-buttons:has(> button:not([hidden]))::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 28px;
+  background: var(--panel-bottom);
+  pointer-events: none;
+}
+#adventurerList .action-buttons button {
+  padding: 10px 12px;
+}
+
+/* ---------- 派遣フェイズの確定ボタン ----------
+   一覧が縦に伸びても、下部ナビの上に常に見えるようにする。
+   ボタンは #dispatchStep の末尾にあり、sticky では親の範囲を
+   超えて貼り付けられない（大きくスクロールすると一緒に流れる）
+   ため fixed にする。派遣ステップやメイン表示が隠れれば
+   祖先ごと隠れるので、他の画面に残ることはない */
+#dispatchStep {
+  /* fixed の確定ボタンに最後の行が隠れないよう下に余白を持つ */
+  padding-bottom: 64px;
+}
+#confirmDispatchButton,
+#finishDispatchButton {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: 25;
+  width: min(680px, calc(100% - 28px));
+  margin: 0;
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+#confirmDispatchButton[hidden],
+#finishDispatchButton[hidden] {
+  display: none;
+}
+/* 汎用の button:active の translateY で中央寄せが崩れないようにする */
+#confirmDispatchButton:active:not(:disabled),
+#finishDispatchButton:active:not(:disabled) {
+  transform: translateX(-50%) translateY(1px);
+}
+
+/* ---------- 冒険者一覧の表（情報ビュー） ---------- */
+.roster-toggle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0;
+}
+/* 切替ボタン3つ（能力／料理の好み／酒の好み）は少し小さめにして、
+   名前プルダウンとスマホ幅でも1行に収める */
+.roster-toggle-bar button {
+  flex: 0 1 auto;
+  margin: 0;
+  padding: 10px 7px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+/* 名前プルダウン：切替ボタンの横に置き、残りの幅を使う */
+.roster-toggle-bar .roster-name-select {
+  flex: 1 1 120px;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 8px;
+}
+.roster-toggle-bar button.active {
+  background: linear-gradient(180deg, #f2b04a, #dd9426);
+  color: #2a1806;
+  border-color: #8a5a17;
+  font-weight: bold;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.roster-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.roster-table th,
+.roster-table td {
+  border: 1px solid #5a3d1e;
+  padding: 4px 3px;
+  text-align: center;
+  line-height: 1.35;
+}
+.roster-table th {
+  background: #3a2410;
+  color: var(--heading);
+  white-space: nowrap;
+}
+/* 能力表の列見出しはタップでソート（降順▼→昇順▲→解除） */
+.roster-ability-table th.roster-sortable {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.roster-ability-table th.roster-sort-active {
+  color: var(--accent, #e8a33d);
+}
+.roster-table td.roster-name {
+  text-align: left;
+  font-weight: bold;
+  white-space: nowrap;
+}
+/* 名前プルダウンで選んだ冒険者の行 */
+.roster-table tr.roster-selected td {
+  background: rgba(232, 163, 61, 0.22);
+}
+/* 好みの表は料理／酒で分けた5列。列幅だけ固定し、
+   文字は通常の表サイズ（.roster-table）のままにする */
+.roster-pref-table {
+  table-layout: fixed;
+}
+.roster-pref-table th,
+.roster-pref-table td {
+  padding: 5px 4px;
+}
+.roster-pref-table td {
+  text-align: center;
+  vertical-align: top;
+}
+.roster-pref-table td.roster-name {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* 軸セルの中身は全値を2行（2×2）で出す。値の単位（例「穀-2」）は折り返さない */
+.roster-pref-values {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  line-height: 1.5;
+}
+.roster-pref-value {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 1px 3px;
+  border-radius: 2px;
+}
+
+/* ---------- 料理の一覧表（営業準備の選択UI） ---------- */
+.dish-select-count {
+  font-weight: bold;
+  color: var(--accent-bright);
+  margin: 8px 0 4px;
+}
+.dish-table-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 4px 0 8px;
+}
+.dish-table-filter-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 0;
+  font-size: 13px;
+}
+.dish-table-filter-item select {
+  width: auto;
+  padding: 4px 6px;
+  font-size: 14px;
+}
+/* 選択済み料理の簡潔な表示（営業準備画面の普段の姿） */
+.dish-selected-list {
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0;
+}
+.dish-selected-list li {
+  border: 1px solid #5a3d1e;
+  background: rgba(232, 163, 61, 0.12);
+  border-radius: 4px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+.dish-selected-name {
+  display: block;
+  font-weight: bold;
+  color: var(--heading);
+}
+.dish-selected-detail {
+  display: block;
+  font-size: 12px;
+  color: var(--muted, #bfa77f);
+}
+.dish-selected-none {
+  color: var(--muted, #bfa77f);
+  margin: 4px 0 8px;
+}
+/* 列・行が多いので、表の領域だけ縦横スクロールさせる */
+.dish-table-wrap {
+  overflow: auto;
+  max-height: 60vh;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid #5a3d1e;
+  margin-bottom: 8px;
+}
+.dish-select-table {
+  width: 100%;
+  min-width: 660px;
+  border-collapse: collapse;
+  margin: 4px 0 8px;
+  font-size: 13px;
+}
+.dish-select-table th,
+.dish-select-table td {
+  border: 1px solid #5a3d1e;
+  padding: 4px 5px;
+  text-align: center;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.dish-select-table th {
+  background: #3a2410;
+  color: var(--heading);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.dish-select-table th.dish-sortable {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.dish-select-table th.dish-sort-active {
+  color: var(--accent, #e8a33d);
+}
+.dish-select-table td.dish-name {
+  text-align: left;
+  font-weight: bold;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dish-select-table tr.dish-selected td {
+  background: rgba(232, 163, 61, 0.22);
+}
+.dish-select-table .dish-check {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  vertical-align: middle;
+}
+
+/* ---------- 記録（ログ）：夜の手帳 ---------- */
+#logSection {
+  background: linear-gradient(180deg, #170e06, #120b06);
+  border-color: var(--inset-border);
+}
+#log {
+  white-space: pre-line;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  color: #d9c69c;
+  font-size: 14px;
+  /* ログだけが際限なく伸びないよう、高さに上限を付けて中だけスクロールさせる */
+  max-height: 38vh;
+  overflow-y: auto;
+}
+
+/* ---------- 下部固定ナビ ---------- */
+#bottomNav {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  z-index: 30;
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  gap: 4px;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, #33200e, #1d1108);
+  border-top: 2px solid var(--accent);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.55);
+}
+#bottomNav button {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: 11px 0;
+  font-size: 13px;
+  font-weight: normal;
+  white-space: nowrap;
+  background: #2a1a0e;
+  color: #e8c98f;
+  border: 1px solid var(--panel-border);
+  box-shadow: none;
+}
+#bottomNav button:hover:not(:disabled) {
+  filter: none;
+  border-color: var(--accent);
+}
+#bottomNav button.active {
+  background: linear-gradient(180deg, #f2b04a, #dd9426);
+  color: #2a1806;
+  border-color: #8a5a17;
+  font-weight: bold;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.error {
+  color: #ff9d8a;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+.save-status {
+  font-size: 13px;
+  color: #a8c686;
+}
+#fatalError {
+  background: #3d130e;
+  border: 2px solid #c0452f;
+  color: #ffd9d0;
+  border-radius: 8px;
+  padding: 12px;
+  white-space: pre-line;
+}
+[hidden] { display: none !important; }
+
+/* ---------- 狭い画面（スマホ縦） ---------- */
+@media (max-width: 480px) {
+  body {
+    padding: 10px 8px 100px;
+  }
+  section {
+    padding: 12px;
+  }
+  #gameHeader {
+    top: 4px;
+    padding: 8px 10px 10px;
+  }
+  #gameHeader h1 {
+    font-size: 20px;
+  }
+  .status-strip {
+    gap: 0 12px;
+  }
+  .status-strip p {
+    font-size: 14px;
+  }
+  button {
+    padding: 11px 10px;
+  }
+  #bottomNav button {
+    padding: 10px 0;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .summary-table th,
+  .summary-table td {
+    padding: 3px 6px;
+  }
+  .encyclopedia-table {
+    font-size: 12px;
+  }
+  .encyclopedia-table th,
+  .encyclopedia-table td {
+    padding: 3px 4px;
+  }
+  .roster-table {
+    font-size: 12px;
+  }
+  .roster-table th,
+  .roster-table td {
+    padding: 3px 2px;
+  }
+  /* 好み表も通常の表サイズ（12px）のまま。詰めるのは余白だけ */
+  .roster-pref-table th,
+  .roster-pref-table td {
+    padding: 4px 2px;
+  }
+  .roster-pref-values {
+    gap: 6px;
+  }
+  .roster-pref-value {
+    padding: 1px 2px;
+  }
+  .dish-select-table {
+    font-size: 12px;
+    min-width: 600px;
+  }
+  .dish-select-table th,
+  .dish-select-table td {
+    padding: 3px 4px;
+  }
+}
+
+/* 営業準備：派遣・会話する冒険者の選択（チェックリスト） */
+#dispatchMemberSelect {
+  white-space: normal;
+}
+.dispatch-member-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px 10px;
+}
+.dispatch-member-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.dispatch-member-option input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.dispatch-member-level {
+  color: var(--muted);
+  font-size: 12px;
+}
