@@ -11,6 +11,10 @@
 //   全員用：派遣組以外（休み中・不在中を含む加入済み全員）を
 //           一括処理する。メニューは最大3種類設定でき、日替わりで
 //           周期的に回る。食べる・食べないの判定はしない。
+//           食糧消費はレシピの「数量」だけを採用し、総消費量
+//           （食べる人数×1人分の消費量）を食糧4種で均等割する
+//           （2026-12-28 ユーザー指定。余りは主材の食糧から順に
+//           1ずつ多く割り当て、主材が一番多くなる）。
 // どちらも食事経験値が入り、追加効果（スタミナ回復アップ／
 // 経験値アップ／能力一時ボーナス）が付く。
 // しょぼい食事（消費食糧が少ない・レア度が低い）は食事経験値
@@ -231,16 +235,12 @@ function applyMealShortagePenalty(adventurer) {
   return before - after;
 }
 
-// レシピを1食食べる。食糧を消費し、スタミナ回復・食事経験値・
-// 追加効果を適用する。食糧が足りなければ何もせず { ate:false }。
+// レシピを1食食べたときの効果（スタミナ回復・食事経験値・追加効果）を
+// 適用する。食糧の消費は呼び出し側で行う（派遣組は主材の食糧、
+// 全員用は4種均等割と、消費の仕方が違うため分けてある）。
 // isFavorite：好物として食べたか（スタミナ回復量が増える。既存の料理回復を流用）
-function eatRecipe(adventurer, dish, isFavorite) {
+function applyMealEffects(adventurer, dish, isFavorite) {
   ensureRecipeMealFields(dish);
-  const resourceKey = getRecipeFoodResourceKey(dish);
-  if (!consumeResource(resourceKey, dish.foodCost)) {
-    return { ate: false, reason: "shortage", dish: dish };
-  }
-
   const staminaRecovered = recoverExpeditionStamina(
     adventurer,
     getDishStaminaRecovery(adventurer, !!isFavorite) + dish.mealEffects.stamina,
@@ -258,13 +258,25 @@ function eatRecipe(adventurer, dish, isFavorite) {
   return {
     ate: true,
     dish: dish,
-    resourceKey: resourceKey,
-    foodCost: dish.foodCost,
     staminaRecovered: staminaRecovered,
     expGain: expResult.gained,
     levelUps: expResult.levelUps || [],
     abilityBonus: abilityBonus,
   };
+}
+
+// レシピを1食食べる。主材に対応する食糧を消費し、効果を適用する。
+// 食糧が足りなければ何もせず { ate:false }（派遣組の食事用）
+function eatRecipe(adventurer, dish, isFavorite) {
+  ensureRecipeMealFields(dish);
+  const resourceKey = getRecipeFoodResourceKey(dish);
+  if (!consumeResource(resourceKey, dish.foodCost)) {
+    return { ate: false, reason: "shortage", dish: dish };
+  }
+  const result = applyMealEffects(adventurer, dish, isFavorite);
+  result.resourceKey = resourceKey;
+  result.foodCost = dish.foodCost;
+  return result;
 }
 
 // 食事結果を短い文にする
@@ -380,12 +392,114 @@ function getTodaysAllMemberMenuDish() {
   return configured[(day - 1) % configured.length];
 }
 
+// 食糧4種の資源キー（RESOURCE_DEFS の kind: "food"、定義順）
+function getFoodResourceKeys() {
+  return RESOURCE_DEFS.filter(function (def) {
+    return def.kind === "food";
+  }).map(function (def) {
+    return def.key;
+  });
+}
+
+// 全員用食事の食糧消費の計画（2026-12-28 ユーザー指定）：
+// レシピの消費量の「数量」だけを採用し、総消費量
+// （食べる人数×1人分の消費量）を食糧4種で均等割する。
+// 余りが出る場合は、主材に対応する食糧から順に1ずつ多く
+// 割り当てる（主材が一番多くなる。例：肉3消費×40人＝120なら
+// 30ずつ、121なら肉31・他30）。
+// 戻り値：{ total, shares: { 資源キー: 消費量 } }
+function planAllMemberMealConsumption(dish, eaterCount) {
+  ensureRecipeMealFields(dish);
+  const keys = getFoodResourceKeys();
+  const total = Math.max(0, Math.floor(eaterCount) || 0) * dish.foodCost;
+  const base = Math.floor(total / keys.length);
+  let remainder = total % keys.length;
+  const shares = {};
+  keys.forEach(function (key) {
+    shares[key] = base;
+  });
+  // 余りは主材の食糧を先頭に、定義順で1ずつ配る
+  const mainKey = getRecipeFoodResourceKey(dish);
+  const order = [mainKey].concat(
+    keys.filter(function (key) {
+      return key !== mainKey;
+    }),
+  );
+  order.forEach(function (key) {
+    if (remainder > 0) {
+      shares[key]++;
+      remainder--;
+    }
+  });
+  return { total: total, shares: shares };
+}
+
+// 全員用食事の食糧を実際に消費する。均等割した各種類の在庫が
+// 足りない分を他の種類から補うことはしない（2026-12-28
+// ユーザー追加指定：一種類だけ尖って減るのは管理の問題として扱う）。
+// 呼び出し側で、均等割の範囲で食べられる人数に絞ってある前提。
+// 戻り値：{ total, planned, actual }（planned と actual は同じ内訳）
+function consumeAllMemberMealFood(dish, eaterCount) {
+  const plan = planAllMemberMealConsumption(dish, eaterCount);
+  const resources = ensureResources();
+  const actual = {};
+  getFoodResourceKeys().forEach(function (key) {
+    actual[key] = plan.shares[key];
+    resources[key] -= actual[key];
+  });
+  return { total: plan.total, planned: plan.shares, actual: actual };
+}
+
+// 均等割の範囲で食べられる最大人数（maxCount 以下）。
+// 総量が足りていても、1種類の在庫が均等割分に届かなければ
+// その分だけ食べられる人数が減る（補填はしない）
+function countAffordableAllMemberEaters(dish, maxCount) {
+  const resources = ensureResources();
+  const keys = getFoodResourceKeys();
+  let low = 0;
+  let high = Math.max(0, Math.floor(maxCount) || 0);
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    const plan = planAllMemberMealConsumption(dish, mid);
+    const affordable = keys.every(function (key) {
+      return plan.shares[key] <= (resources[key] || 0);
+    });
+    if (affordable) {
+      low = mid;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return low;
+}
+
+// 食糧消費の内訳を短い文にする（例：「肉30・魚30・野菜30・穀類30」）。
+// 消費0の種類は出さない
+function foodConsumptionToText(consumption) {
+  return getFoodResourceKeys()
+    .filter(function (key) {
+      return (consumption[key] || 0) > 0;
+    })
+    .map(function (key) {
+      return getResourceLabel(key) + consumption[key];
+    })
+    .join("・");
+}
+
 // 全員用食事を一括処理する。対象は加入済み全員のうち、
 // excludeIds（その日派遣に出発した人）を除いた人
 // （休み中・不在中も含む。食べる・食べないの判定はしない）。
-// 食糧が足りない分は食事なしで、スタミナが減り経験値も入らない。
+// 食糧消費は数量だけ採用して食糧4種で均等割する
+// （planAllMemberMealConsumption）。均等割の範囲で食べられる
+// 人数分だけ処理し、残りは食事なしで、スタミナが減り
+// 経験値も入らない（不足者は state.mealShortageIds に記録し、
+// 支援効果の低下にも使う）。総量が足りていても1種類が
+// 均等割分に届かなければ不足者が出る（補填はしない）。
+// 食べられる人数が限られる場合、対象の並び順（加入順）の
+// 先の人から食べる。
 // 同じ日に二重処理しない（state.mealProcessedDay で記録）。
-// 戻り値：{ dish, ateCount, shortageCount, expTotal, levelUpCount, lines }
+// 戻り値：{ dish, ateCount, shortageCount, expTotal, levelUpCount,
+//           foodTotal, foodConsumption, lines }
 function processAllMemberMeals(excludeIds) {
   const summary = {
     dish: null,
@@ -393,6 +507,8 @@ function processAllMemberMeals(excludeIds) {
     shortageCount: 0,
     expTotal: 0,
     levelUpCount: 0,
+    foodTotal: 0,
+    foodConsumption: null,
     lines: [],
   };
   if (!state || state.mealProcessedDay === day) return summary;
@@ -423,17 +539,24 @@ function processAllMemberMeals(excludeIds) {
   }
 
   ensureRecipeMealFields(dish);
-  targets.forEach(function (adventurer) {
-    const result = eatRecipe(adventurer, dish, false);
-    if (result.ate) {
-      summary.ateCount++;
-      summary.expTotal += result.expGain;
-      summary.levelUpCount += (result.levelUps || []).length;
-    } else {
-      summary.shortageCount++;
-      state.mealShortageIds.push(adventurer.id);
-      applyMealShortagePenalty(adventurer);
-    }
+  const eaterCount = countAffordableAllMemberEaters(dish, targets.length);
+  const eaters = targets.slice(0, eaterCount);
+  const shortage = targets.slice(eaterCount);
+  if (eaterCount > 0) {
+    const consumption = consumeAllMemberMealFood(dish, eaterCount);
+    summary.foodTotal = consumption.total;
+    summary.foodConsumption = consumption.actual;
+  }
+  eaters.forEach(function (adventurer) {
+    const result = applyMealEffects(adventurer, dish, false);
+    summary.ateCount++;
+    summary.expTotal += result.expGain;
+    summary.levelUpCount += (result.levelUps || []).length;
+  });
+  shortage.forEach(function (adventurer) {
+    summary.shortageCount++;
+    state.mealShortageIds.push(adventurer.id);
+    applyMealShortagePenalty(adventurer);
   });
 
   let line =
@@ -442,8 +565,15 @@ function processAllMemberMeals(excludeIds) {
     "」を" +
     summary.ateCount +
     "人が食べた（経験値合計+" +
-    summary.expTotal +
-    "）。";
+    summary.expTotal;
+  if (summary.foodConsumption) {
+    line +=
+      "、食糧消費 " +
+      foodConsumptionToText(summary.foodConsumption) +
+      "＝計" +
+      summary.foodTotal;
+  }
+  line += "）。";
   if (summary.shortageCount > 0) {
     line +=
       "食糧不足で" +
