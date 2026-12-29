@@ -498,6 +498,149 @@ function buyDecoration(id) {
 return craftDecoration(id);
 }
 
+// ===== 環境特性への対策の製作（2026-12-29） =====
+// 炎暑さ対応・毒対応・氷寒さ対応の3種。製作物の設置スロットとは別枠で、
+// 作ったら開拓団全体に常時効く（state.countermeasures）。
+// コストは config.js の ENVIRONMENT_HAZARDS【仮置き】
+
+// 環境特性への対策を工房で1つ作る。結果の文章を返す。
+// 製作済み・資源不足・お金不足のときは作れず、何も消費しない
+function craftCountermeasure(hazardKey) {
+const def =
+typeof getEnvironmentHazardDef === "function"
+? getEnvironmentHazardDef(hazardKey)
+: null;
+if (!def) {
+return "その対策は取り扱っていません。";
+}
+if (
+typeof hasEnvironmentCountermeasure === "function" &&
+hasEnvironmentCountermeasure(hazardKey)
+) {
+return "「" + def.counterName + "」は、もう作っています。";
+}
+const cost = def.cost;
+const shortages = getWorkshopCraftShortages(cost);
+if (shortages.length > 0) {
+return (
+"「" +
+def.counterName +
+"」を作るには " +
+formatWorkshopCraftCost(cost) +
+" が必要ですが、足りません（不足：" +
+shortages.join("・") +
+"）。"
+);
+}
+const consumed = [];
+let consumeFailed = false;
+["wood", "iron", "stone"].forEach(function (key) {
+if (consumeFailed || cost[key] <= 0) return;
+if (typeof consumeResource === "function" && consumeResource(key, cost[key])) {
+consumed.push(key);
+} else {
+consumeFailed = true;
+}
+});
+if (consumeFailed) {
+consumed.forEach(function (key) {
+if (typeof addResource === "function") {
+addResource(key, cost[key]);
+}
+});
+return "「" + def.counterName + "」を作れませんでした。（資源が足りません）";
+}
+money -= cost.money;
+if (!isPlainObject(state.countermeasures)) {
+state.countermeasures = {};
+}
+state.countermeasures[hazardKey] = true;
+markMorningActed();
+updateStatus();
+saveGame();
+addLog(
+"工房で「" +
+def.counterName +
+"」を作った（" +
+formatWorkshopCraftCost(cost) +
+"）。" +
+def.label +
+"の厳しい場所でも通常のスタミナ消費で調査できるようになった。",
+);
+return (
+"工房で「" +
+def.counterName +
+"」を作りました（" +
+formatWorkshopCraftCost(cost) +
+"）。" +
+def.description
+);
+}
+
+// 工房の一覧の対策の行を作る
+function buildCountermeasureRow(def) {
+const row = document.createElement("div");
+row.className = "market-option";
+const owned =
+typeof hasEnvironmentCountermeasure === "function" &&
+hasEnvironmentCountermeasure(def.key);
+const shortages = owned ? [] : getWorkshopCraftShortages(def.cost);
+const head = document.createElement("p");
+head.textContent =
+def.counterName +
+"（" +
+def.label +
+"対策）：製作コスト " +
+formatWorkshopCraftCost(def.cost);
+row.appendChild(head);
+const effectLine = document.createElement("p");
+effectLine.textContent = "効果：" + def.description;
+row.appendChild(effectLine);
+const statusLine = document.createElement("p");
+if (owned) {
+statusLine.textContent = "製作済みです。開拓団全体に効いています。";
+} else if (shortages.length === 0) {
+statusLine.textContent = "製作できます。";
+} else {
+statusLine.textContent =
+"材料・お金が足りません（不足：" + shortages.join("・") + "）。";
+}
+row.appendChild(statusLine);
+if (!owned) {
+const button = document.createElement("button");
+button.type = "button";
+button.textContent =
+shortages.length === 0
+? "「" + def.counterName + "」を作る（" + formatWorkshopCraftCost(def.cost) + "）"
+: "材料・お金が足りません";
+button.disabled = shortages.length > 0;
+button.addEventListener("click", function () {
+craftCountermeasureFromList(def.key);
+});
+row.appendChild(button);
+}
+return row;
+}
+
+// 工房の一覧から対策を作る（ボタンの処理）
+function craftCountermeasureFromList(hazardKey) {
+const result = document.getElementById("commerceResult");
+if (phase !== "commerce") {
+if (result) {
+result.textContent = "今は工房にいません。";
+result.hidden = false;
+}
+return;
+}
+const message = craftCountermeasure(hazardKey);
+if (result) {
+result.textContent = message;
+result.hidden = false;
+}
+renderCommerceLists();
+updateStatus();
+}
+
 // 工房の一覧の製作物の行を作る
 function buildDecorationCommerceRow(item) {
 const row = document.createElement("div");
@@ -559,6 +702,17 @@ return;
 }
 
 box.replaceChildren();
+
+// 環境特性への対策3種を先頭に出す（設置スロットとは別枠）
+const counterHeading = document.createElement("h4");
+counterHeading.textContent = "環境対策（開拓団全体に常時効く）";
+box.appendChild(counterHeading);
+ENVIRONMENT_HAZARDS.forEach(function (def) {
+box.appendChild(buildCountermeasureRow(def));
+});
+const craftHeading = document.createElement("h4");
+craftHeading.textContent = "製作物（設置して使う）";
+box.appendChild(craftHeading);
 
 const items = getDecorationCommerceItems();
 if (items.length === 0) {

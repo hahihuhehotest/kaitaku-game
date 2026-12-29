@@ -252,6 +252,9 @@ function createNewState() {
       owned: [],
       equipped: { entrance: null, interior1: null, interior2: null, interior3: null, kitchen: null },
     },
+    // 環境特性への対策（工房で製作。製作したら開拓団全体に常時効く。
+    // decorations.js が管理する。2026-12-29）
+    countermeasures: { heat: false, poison: false, cold: false },
     regionProgress: createAllRegionProgress(),
     // 解放済みとして把握している地方（新規解放の通知に使う。
     // regions.js の checkRegionUnlocks が更新する）
@@ -1001,6 +1004,16 @@ function normalizeState(saved) {
     if (result.decorations.equipped[slot.key]) {
       usedDecorationIds.add(id);
     }
+  });
+
+  // 環境特性への対策（無い古いセーブでは全て未製作にする）
+  const savedCountermeasures = isPlainObject(s.countermeasures)
+    ? s.countermeasures
+    : {};
+  result.countermeasures = {};
+  ENVIRONMENT_HAZARDS.forEach(function (hazard) {
+    result.countermeasures[hazard.key] =
+      savedCountermeasures[hazard.key] === true;
   });
 
   result.flags = isPlainObject(s.flags) ? s.flags : {};

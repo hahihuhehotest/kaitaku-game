@@ -623,23 +623,44 @@ function getDispatchStaminaCostMultiplier() {
   return 1 - Math.min(1, Math.max(0, reduction));
 }
 
+// その環境特性への対策を工房で製作済みか（開拓団全体に常時効く）
+function hasEnvironmentCountermeasure(hazardKey) {
+  return Boolean(
+    hazardKey &&
+      state &&
+      isPlainObject(state.countermeasures) &&
+      state.countermeasures[hazardKey] === true,
+  );
+}
+
+// 場所の環境特性による消費倍率（2026-12-29）
+// 特性があり対策が無ければ ENVIRONMENT_HAZARD_COST_MULTIPLIER【仮置き：1.5倍】、
+// 特性が無い・対策済みなら1
+function getPlaceHazardCostMultiplier(area, placeIndex) {
+  const hazard =
+    typeof getPlaceHazard === "function"
+      ? getPlaceHazard(area, placeIndex)
+      : null;
+  if (!hazard || hasEnvironmentCountermeasure(hazard)) return 1;
+  return ENVIRONMENT_HAZARD_COST_MULTIPLIER;
+}
+
 // エリア1つを最後まで通過するスタミナ消費（2026-12-29指定方式）
 // 完了エリア（調査度25）は10【仮置き】。未完了エリアは
 // 「調査済み×2＋未調査×3」（例：15→60、5→70、0→75）に
-// 調査支援の軽減倍率を掛けたもの
-function getDispatchAreaPassCost(areaSurvey) {
+// 調査支援の軽減倍率と、環境特性の倍率（対策なしで1.5倍【仮置き】）を掛けたもの
+function getDispatchAreaPassCost(areaSurvey, hazardMultiplier) {
   const surveyed = clampPlaceAreaValue(areaSurvey);
+  const multiplier =
+    getDispatchStaminaCostMultiplier() * (hazardMultiplier || 1);
   if (surveyed >= DISPATCH_SEGMENT_SIZE) {
-    return (
-      DISPATCH_STAMINA_COST_COMPLETED_AREA *
-      getDispatchStaminaCostMultiplier()
-    );
+    return DISPATCH_STAMINA_COST_COMPLETED_AREA * multiplier;
   }
   const baseCost =
     surveyed * DISPATCH_STAMINA_COST_SURVEYED_POINT +
     (DISPATCH_SEGMENT_SIZE - surveyed) *
       DISPATCH_STAMINA_COST_UNSURVEYED_POINT;
-  return baseCost * getDispatchStaminaCostMultiplier();
+  return baseCost * multiplier;
 }
 
 // 予算（撤退ラインまでに使えるスタミナ）の範囲でエリアを進んだ結果
@@ -652,13 +673,13 @@ function getDispatchAreaPassCost(areaSurvey) {
 // 小数部分は保存時に切り捨てられる）。
 // 戻り値：{ gain（増えた調査度）, spent（消費したスタミナ）,
 //           depthInArea（エリア内で到達した位置0〜25）, completed }
-function getDispatchAreaProgress(areaSurvey, budget) {
+function getDispatchAreaProgress(areaSurvey, budget, hazardMultiplier) {
   const surveyed = clampPlaceAreaValue(areaSurvey);
   const usable = Math.max(0, budget || 0);
+  const multiplier =
+    getDispatchStaminaCostMultiplier() * (hazardMultiplier || 1);
   if (surveyed >= DISPATCH_SEGMENT_SIZE) {
-    const passCost =
-      DISPATCH_STAMINA_COST_COMPLETED_AREA *
-      getDispatchStaminaCostMultiplier();
+    const passCost = DISPATCH_STAMINA_COST_COMPLETED_AREA * multiplier;
     if (usable < passCost) {
       // 通過コストに足りないのでエリアに入れず手前で止まる
       return {
@@ -676,7 +697,6 @@ function getDispatchAreaProgress(areaSurvey, budget) {
     };
   }
 
-  const multiplier = getDispatchStaminaCostMultiplier();
   const retraceCost =
     surveyed * DISPATCH_STAMINA_COST_SURVEYED_POINT * multiplier;
   if (usable < retraceCost) {
@@ -710,14 +730,24 @@ function getDispatchAreaProgress(areaSurvey, budget) {
 // initialAreas は現在のエリア調査度 [A, B, C, D]
 // （報告待ちの分を含む見込み値でもよい。合計の数字でも受け付ける）
 // retreatStamina は撤退ラインで、使えるのは残りからそれを引いた分だけ
-function estimateDispatchReachSurvey(stamina, initialAreas, retreatStamina) {
+// hazardMultiplier は環境特性の倍率（対策なしで1.5倍【仮置き】。省略時は1）
+function estimateDispatchReachSurvey(
+  stamina,
+  initialAreas,
+  retreatStamina,
+  hazardMultiplier,
+) {
   const areas = Array.isArray(initialAreas)
     ? normalizePlaceAreas(initialAreas, 0)
     : distributePlaceSurveyToAreas(initialAreas || 0);
   let budget = Math.max(0, stamina - (retreatStamina || 0));
 
   for (let i = 0; i < DISPATCH_AREA_COUNT; i++) {
-    const progress = getDispatchAreaProgress(areas[i], budget);
+    const progress = getDispatchAreaProgress(
+      areas[i],
+      budget,
+      hazardMultiplier,
+    );
     areas[i] += progress.gain;
     budget -= progress.spent;
     if (!progress.completed) break;
@@ -873,6 +903,20 @@ function getDispatchDestinations() {
         area: area,
         placeIndex: placeIndex,
         placeName: getRegionPlaceName(area, placeIndex),
+        hazard:
+          typeof getPlaceHazard === "function"
+            ? getPlaceHazard(area, placeIndex)
+            : null,
+        hazardLabel:
+          typeof getPlaceHazardLabel === "function"
+            ? getPlaceHazardLabel(area, placeIndex)
+            : "",
+        hazardCountered: hasEnvironmentCountermeasure(
+          typeof getPlaceHazard === "function"
+            ? getPlaceHazard(area, placeIndex)
+            : null,
+        ),
+        hazardMultiplier: getPlaceHazardCostMultiplier(area, placeIndex),
         survey: progress.places[placeIndex] || 0,
         areas: normalizePlaceAreas(
           progress.placeAreas[placeIndex],
@@ -1098,6 +1142,26 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
   let depth = 0;
   const lines = [];
   const clearedNow = [];
+  // 環境特性（暑さ／毒／寒さ）と対策の有無。対策が無ければ
+  // スタミナ消費全体に1.5倍【仮置き】が掛かる
+  const hazard =
+    typeof getPlaceHazard === "function"
+      ? getPlaceHazard(area, placeIndex)
+      : null;
+  const hazardMultiplier = getPlaceHazardCostMultiplier(area, placeIndex);
+  if (hazard && hazardMultiplier > 1) {
+    const hazardDef =
+      typeof getEnvironmentHazardDef === "function"
+        ? getEnvironmentHazardDef(hazard)
+        : null;
+    lines.push(
+      "この場所は" +
+        (hazardDef ? hazardDef.label : hazard) +
+        "が厳しく、対策が無いためスタミナ消費が増えた（工房で" +
+        (hazardDef ? hazardDef.counterName : "対策") +
+        "を作ると通常どおりになる）。",
+    );
+  }
   let stoppedAtCheckpoint = null;
   let stoppedForStamina = false;
   let eventCount = 0;
@@ -1113,6 +1177,7 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
     const progress = getDispatchAreaProgress(
       areas[i],
       stamina - retreatStamina,
+      hazardMultiplier,
     );
     stamina -= progress.spent;
     areas[i] += progress.gain;
@@ -1329,6 +1394,8 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
     area: area,
     placeIndex: placeIndex,
     placeName: placeName,
+    hazard: hazard,
+    hazardMultiplier: hazardMultiplier,
     initialSurvey: initialSurvey,
     finalSurvey: finalSurvey,
     initialAreas: initialAreas,

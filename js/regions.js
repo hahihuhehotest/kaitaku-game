@@ -99,6 +99,32 @@ function getPlaceUnlockConditions(area, placeIndex) {
   return place.unlock;
 }
 
+// その場所の環境特性を返す（"heat"／"poison"／"cold"、無ければ null）
+// 割り当ては data/regions.json の hazard（2026-12-29）
+function getPlaceHazard(area, placeIndex) {
+  const place = getRegionPlace(area, placeIndex);
+  if (!place || typeof place.hazard !== "string") return null;
+  const known = ENVIRONMENT_HAZARDS.some(function (hazard) {
+    return hazard.key === place.hazard;
+  });
+  return known ? place.hazard : null;
+}
+
+// 環境特性の定義を返す（無ければ null）
+function getEnvironmentHazardDef(key) {
+  return (
+    ENVIRONMENT_HAZARDS.find(function (hazard) {
+      return hazard.key === key;
+    }) || null
+  );
+}
+
+// 環境特性の表示名（例：「暑さ」。特性が無ければ空文字）
+function getPlaceHazardLabel(area, placeIndex) {
+  const def = getEnvironmentHazardDef(getPlaceHazard(area, placeIndex));
+  return def ? def.label : "";
+}
+
 // その場所に解放条件があるかを返す
 function hasPlaceUnlockConditions(area, placeIndex) {
   return getPlaceUnlockConditions(area, placeIndex).length > 0;
@@ -953,8 +979,20 @@ function renderRegionInfo(container) {
     const placesText = progress.places
       .map(function (value, placeIndex) {
         if (!isPlaceUnlocked(area, placeIndex)) return "未発見";
+        // 環境特性は発見済み場所だけ表示する（未発見は従来どおり伏せる）
+        const hazardLabel = getPlaceHazardLabel(area, placeIndex);
+        const hazardText = hazardLabel
+          ? "【" +
+            hazardLabel +
+            (typeof hasEnvironmentCountermeasure === "function" &&
+            hasEnvironmentCountermeasure(getPlaceHazard(area, placeIndex))
+              ? "・対策済み"
+              : "・対策なし") +
+            "】"
+          : "";
         return (
           getRegionPlaceName(area, placeIndex) +
+          hazardText +
           "：" +
           value +
           "（" +

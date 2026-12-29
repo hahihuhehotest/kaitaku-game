@@ -356,11 +356,13 @@ async function loadNames() {
 
 // 地方データを読み込む（data/regions.json）
 // 地方ごとに { area, roadName, places, largeMonster, dragon }
-// places の各要素は { name, unlock } の形にそろえて保持する：
+// places の各要素は { name, unlock, hazard } の形にそろえて保持する：
 //   name  ：場所の名前
 //   unlock：解放条件の一覧（[{ place, min }, ...]）。
 //           place は同じ地方内の場所の番号（0から）、min はその場所の
 //           調査度の下限。条件が無い（空の）場所は最初から探索できる。
+//   hazard：環境特性（"heat" 暑さ／"poison" 毒／"cold" 寒さ。
+//           無ければ null＝特性なし。2026-12-29）
 // データ側では、条件の無い場所は文字列だけでも書ける（読み込み時に変換する）。
 async function loadRegions() {
   const data = await fetchJson("./data/regions.json", "地方");
@@ -392,14 +394,19 @@ async function loadRegions() {
     region.places = region.places.map(function (place, placeIndex) {
       // 文字列だけの場所は、条件なしとして扱う
       if (typeof place === "string" && place !== "") {
-        return { name: place, unlock: [] };
+        return { name: place, unlock: [], hazard: null };
       }
 
       if (
         !place ||
         typeof place.name !== "string" ||
         place.name === "" ||
-        (place.unlock !== undefined && !Array.isArray(place.unlock))
+        (place.unlock !== undefined && !Array.isArray(place.unlock)) ||
+        (place.hazard !== undefined &&
+          place.hazard !== null &&
+          !ENVIRONMENT_HAZARDS.some(function (hazard) {
+            return hazard.key === place.hazard;
+          }))
       ) {
         throw new Error(
           "地方「" +
@@ -432,7 +439,7 @@ async function loadRegions() {
         return { place: condition.place, min: condition.min };
       });
 
-      return { name: place.name, unlock: unlock };
+      return { name: place.name, unlock: unlock, hazard: place.hazard || null };
     });
 
     if (areas.has(region.area)) {

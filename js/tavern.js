@@ -2160,6 +2160,12 @@ function renderDispatchPhase() {
         dest.area +
         "・" +
         dest.placeName +
+        (dest.hazard
+          ? "【" +
+            dest.hazardLabel +
+            (dest.hazardCountered ? "・対策済み" : "・対策なし") +
+            "】"
+          : "") +
         "（調査度" +
         dest.survey +
         "％、" +
@@ -2263,11 +2269,13 @@ function renderDispatchPhase() {
           currentStamina,
           dest.projectedAreas,
           Math.ceil(maxStamina * retreatRange.max),
+          dest.hazardMultiplier,
         );
         const deepReach = estimateDispatchReachSurvey(
           currentStamina,
           dest.projectedAreas,
           Math.ceil(maxStamina * retreatRange.min),
+          dest.hazardMultiplier,
         );
         estimateText =
           baseText +
@@ -2284,8 +2292,18 @@ function renderDispatchPhase() {
           retreatText +
           "する。";
       }
+      const hazardText = dest.hazard
+        ? "環境特性：" +
+          dest.hazardLabel +
+          (dest.hazardCountered
+            ? "（対策済み。通常のスタミナ消費）。"
+            : "（対策なし。スタミナ消費が" +
+              ENVIRONMENT_HAZARD_COST_MULTIPLIER +
+              "倍になる。工房で対策を作れる）。")
+        : "";
       note.textContent =
         (isRepeat ? "前回と同じ派遣先。" : "") +
+        hazardText +
         estimateText +
         "チェックポイント：" +
         checkpointText;
