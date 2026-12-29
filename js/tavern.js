@@ -2345,8 +2345,8 @@ function confirmDispatch() {
   const mealLines = [];
 
   // 先に全員用食事を処理する（派遣に出発する見込みの人を除く）。
-  // 食糧不足で食べられなかった支援者は、その日の支援効果が半減する
-  // （support.js）ため、派遣判定より前に不足者を確定させる
+  // 食糧不足の充足率は支援効果にも掛かる（support.js）ため、
+  // 派遣判定より前に全員用食事で充足率を確定させる
   if (typeof processAllMemberMeals === "function") {
     const predictedDispatchedIds = (todaysVisitorIndexes || [])
       .filter(function (index) {

@@ -231,6 +231,12 @@ function createNewState() {
     // 全員用食事を食糧不足で食べられなかった人（support.js が効果低下に使う）
     mealShortageDay: 0,
     mealShortageIds: [],
+    // 全員用食事の充足率（0〜1）と処理日。不足は個人ではなく
+    // 全員の経験値・支援効果に割合で掛かる（2026-12-29）
+    mealFulfillmentDay: 0,
+    mealFulfillmentRate: 1,
+    // 支援設備の食糧供給を入れた日（二重供給防止。meals.js）
+    facilitySupplyDay: 0,
     // 支援配置（部門キー→冒険者IDか null の配列。support.js が管理する）
     supportAssignments: {},
     // 給料・投資を清算した日と直近の清算結果（support.js が管理する）
@@ -673,6 +679,20 @@ function normalizeState(saved) {
         );
       })
     : [];
+
+  result.mealFulfillmentDay =
+    Number.isInteger(s.mealFulfillmentDay) && s.mealFulfillmentDay >= 0
+      ? s.mealFulfillmentDay
+      : 0;
+  result.mealFulfillmentRate =
+    typeof s.mealFulfillmentRate === "number" &&
+    Number.isFinite(s.mealFulfillmentRate)
+      ? Math.min(1, Math.max(0, s.mealFulfillmentRate))
+      : 1;
+  result.facilitySupplyDay =
+    Number.isInteger(s.facilitySupplyDay) && s.facilitySupplyDay >= 0
+      ? s.facilitySupplyDay
+      : 0;
 
   // 支援配置（部門キー→冒険者IDか null の配列。support.js。
   // 同じ人の重複は ensureSupportAssignments 側でも除く）

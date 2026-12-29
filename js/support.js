@@ -5,8 +5,8 @@
 //
 // 支援効果の効くタイミング：
 //   調査支援（通過コスト軽減）・能力底上げ（判定ボーナス）は
-//   その日の派遣判定（dispatch.js）で読む。食糧不足の判定は
-//   全員用食事（meals.js）が記録する state.mealShortageIds を見る
+//   その日の派遣判定（dispatch.js）で読む。食糧不足は
+//   全員用食事（meals.js）が記録する充足率 state.mealFulfillmentRate を見る
 //   （派遣確定時は全員用食事を先に処理してから派遣判定する）。
 //   調査・資金集め・資源集めは1日の締め（showDayResult）で
 //   給料・投資と一緒に清算する（settleDailySupportAndFinance）。
@@ -204,10 +204,13 @@ function autoAssignSupport() {
 function getActiveSupportMembers(roleKey) {
   const assignments = ensureSupportAssignments();
   const dispatchIds = getTodaysDispatchMemberIdsForSupport();
-  const shortageIds =
-    state && state.mealShortageDay === day && Array.isArray(state.mealShortageIds)
-      ? state.mealShortageIds
-      : [];
+  // 食糧不足は個人ではなく充足率で全員に掛かる（2026-12-29）。
+  // 全員用食事が処理済みの日はその充足率、未処理の日は1
+  const fulfillmentRate =
+    state && state.mealFulfillmentDay === day &&
+    typeof state.mealFulfillmentRate === "number"
+      ? Math.min(1, Math.max(0, state.mealFulfillmentRate))
+      : 1;
   return (assignments[roleKey] || [])
     .map(function (id) {
       if (!id) return null;
@@ -224,10 +227,8 @@ function getActiveSupportMembers(roleKey) {
       }
       return {
         adventurer: adventurer,
-        rate: shortageIds.includes(adventurer.id)
-          ? SUPPORT_SHORTAGE_EFFECT_RATE
-          : 1,
-        shortage: shortageIds.includes(adventurer.id),
+        rate: fulfillmentRate,
+        shortage: fulfillmentRate < 1,
       };
     })
     .filter(Boolean);
@@ -383,7 +384,7 @@ function settleDailySupportAndFinance() {
         (result.placeName
           ? "、場所「" + result.placeName + "」調査度+" + placeGain
           : "") +
-        (member.shortage ? "。食糧不足で効果半減" : "") +
+        (member.shortage ? "。食糧不足で効果が充足率ぶんに低下" : "") +
         "）。",
     );
   });
@@ -403,7 +404,7 @@ function settleDailySupportAndFinance() {
         "が" +
         formatMoney(income) +
         "を集めた" +
-        (member.shortage ? "（食糧不足で効果半減）" : "") +
+        (member.shortage ? "（食糧不足で効果が充足率ぶんに低下）" : "") +
         "。",
     );
   });
@@ -413,14 +414,14 @@ function settleDailySupportAndFinance() {
     const gain = rollSupportResourceGain(member);
     addResource(gain.key, gain.amount);
     lines.push(
-      "支援・資源集め：" +
+      "支援・資源集め（供給ブースト）：" +
         member.adventurer.name +
         "が" +
         getResourceLabel(gain.key) +
         "を" +
         gain.amount +
         "集めた" +
-        (member.shortage ? "（食糧不足で効果半減）" : "") +
+        (member.shortage ? "（食糧不足で効果が充足率ぶんに低下）" : "") +
         "。",
     );
   });
@@ -493,7 +494,9 @@ function buildShopSupportPanel(container) {
   note.className = "action-note";
   note.textContent =
     "派遣に出る3人は配置できない。不在中の人も配置できない。" +
-    "食糧不足で全員用食事を食べられなかった支援者は、その日の効果が半減する。" +
+    "支援設備（施設拡張）からは毎ターン一定量の食糧供給があり、" +
+    "支援配置の冒険者はその供給や各部門へのブースト枠。" +
+    "食糧が不足した日は、充足率のぶんだけ全員の食事経験値と支援効果が下がる。" +
     "給料は加入済み全員分を毎ターン払い、国からの投資は開拓の進み具合で決まる。";
   container.appendChild(note);
 
