@@ -27,13 +27,15 @@
 //   場所の調査度合計（0〜100）は4エリアの合計で、場所解放条件・
 //   地域イベント条件・開拓度・礼金・評判マイルストーンは合計で判定する。
 //   エリアを進むスタミナ消費は、調査済みポイントの再通過が1点あたり2、
-//   未調査ポイントを新規に進めるのが1点あたり3【仮置き】。
-//   未調査が全くない（調査度25で完了した）エリアは素通りできて消費0。
+//   未調査ポイントを新規に進めるのが1点あたり3、
+//   未調査が全くない（調査度25で完了した）エリアの通過が10【仮置き】。
 //   未完了エリアを最後まで通過する消費は「調査済み×2＋未調査×3」
-//   （例：調査度15なら60、5なら70、0なら75）。
+//   （例：調査度15なら60、5なら70、0なら75、完了エリアは10）。
 //   派遣者は撤退ラインまでの予算の範囲で進み、予算が足りなければ
 //   エリアの途中で止まって、進んだ分だけ調査度が増える（整数ポイント）。
-//   例：A25・B25・C15・D5の場所は、予算130（C60＋D70）で1回で踏破できる。
+//   完了エリアの通過コスト10に予算が足りない場合は、そのエリアに
+//   入れず手前で止まる（消費なし）。
+//   例：A25・B25・C15・D5の場所は、予算150（10+10+C60＋D70）で1回で踏破できる。
 //   撤退ラインは行動志向×判断志向で決まり（普通×普通30％、勇敢・直感は各-10％、慎重・熟考は各+10％で
 //   10〜50％【仮置き】）、残りがそこまで減ったら撤退して帰還する。
 //   スタミナ0で帰還すると休養が長引く（不在+1、最大6ターン）。
@@ -622,12 +624,17 @@ function getDispatchStaminaCostMultiplier() {
 }
 
 // エリア1つを最後まで通過するスタミナ消費（2026-12-29指定方式）
-// 完了エリア（調査度25）は素通りで0。未完了エリアは
+// 完了エリア（調査度25）は10【仮置き】。未完了エリアは
 // 「調査済み×2＋未調査×3」（例：15→60、5→70、0→75）に
 // 調査支援の軽減倍率を掛けたもの
 function getDispatchAreaPassCost(areaSurvey) {
   const surveyed = clampPlaceAreaValue(areaSurvey);
-  if (surveyed >= DISPATCH_SEGMENT_SIZE) return 0;
+  if (surveyed >= DISPATCH_SEGMENT_SIZE) {
+    return (
+      DISPATCH_STAMINA_COST_COMPLETED_AREA *
+      getDispatchStaminaCostMultiplier()
+    );
+  }
   const baseCost =
     surveyed * DISPATCH_STAMINA_COST_SURVEYED_POINT +
     (DISPATCH_SEGMENT_SIZE - surveyed) *
@@ -636,8 +643,10 @@ function getDispatchAreaPassCost(areaSurvey) {
 }
 
 // 予算（撤退ラインまでに使えるスタミナ）の範囲でエリアを進んだ結果
-// 調査済み部分を1点あたり2で再通過し、残りで未調査部分を
-// 1点あたり3で進める（どちらも調査支援の軽減倍率が掛かる）。
+// 完了エリアは通過に10【仮置き】消費し、予算が足りなければ
+// そのエリアに入れず手前で止まる（消費なし・depthInArea 0）。
+// 未完了エリアは調査済み部分を1点あたり2で再通過し、残りで
+// 未調査部分を1点あたり3で進める（どちらも調査支援の軽減倍率が掛かる）。
 // 調査度は整数ポイントで増え、次の1点に足りない端数の予算は
 // 消費せずに残す（スタミナは整数で保存されるため、軽減で生じた
 // 小数部分は保存時に切り捨てられる）。
@@ -647,9 +656,21 @@ function getDispatchAreaProgress(areaSurvey, budget) {
   const surveyed = clampPlaceAreaValue(areaSurvey);
   const usable = Math.max(0, budget || 0);
   if (surveyed >= DISPATCH_SEGMENT_SIZE) {
+    const passCost =
+      DISPATCH_STAMINA_COST_COMPLETED_AREA *
+      getDispatchStaminaCostMultiplier();
+    if (usable < passCost) {
+      // 通過コストに足りないのでエリアに入れず手前で止まる
+      return {
+        gain: 0,
+        spent: 0,
+        depthInArea: 0,
+        completed: false,
+      };
+    }
     return {
       gain: 0,
-      spent: 0,
+      spent: passCost,
       depthInArea: DISPATCH_SEGMENT_SIZE,
       completed: true,
     };
@@ -1068,10 +1089,11 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
   // 撤退ライン（行動志向×判断志向で決まる）。残りがここまで減ったら撤退する
   const retreatStamina = getDispatchRetreatStamina(adventurer);
   // 入口からA→B→C→Dの順に進む（2026-12-29指定方式）。
-  // 完了エリアは消費0で素通り、未完了エリアは調査済み部分を
+  // 完了エリアは通過に10、未完了エリアは調査済み部分を
   // 1点あたり2で再通過し、未調査部分を1点あたり3で進める。
   // 撤退ラインまでの予算が尽きたらエリアの途中で止まり、
-  // 進んだ分だけ調査度が増える。
+  // 進んだ分だけ調査度が増える。完了エリアの通過コストに
+  // 予算が足りない場合はそのエリアに入れず手前で止まる。
   // depth は到達した深さ（0〜100。不在期間の判定に使う）
   let depth = 0;
   const lines = [];
@@ -1081,13 +1103,9 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
   let eventCount = 0;
 
   for (let i = 0; i < DISPATCH_AREA_COUNT; i++) {
-    // 撤退ラインを下回ったら帰還する。ちょうどライン上でも、
-    // 完了エリアは消費0で素通りできる（未完了エリアには入れない）
-    if (stamina < retreatStamina) break;
-    if (
-      stamina <= retreatStamina &&
-      areas[i] < DISPATCH_SEGMENT_SIZE
-    ) {
+    // 撤退ライン以下では、完了エリアの通過（10）も未完了エリアへの
+    // 進入もできないので帰還する
+    if (stamina <= retreatStamina) {
       stoppedForStamina = true;
       break;
     }
