@@ -16,8 +16,8 @@
 //                  （"地方:場所番号:境目" の文字列。dispatch.js が管理する）
 //   lastDispatchByAdventurer：冒険者ごとの前回の派遣先（繰り返し導線用）
 //   dispatchHistory：派遣の記録（新しい順。dispatch.js が管理する）
-//   pendingDispatchReports：報告待ちの派遣結果（派遣した夜に判定を確定し、
-//                  翌朝の報告で礼金・評判・調査度などを反映する。
+//   pendingDispatchReports：報告待ちの派遣結果（派遣時に判定を確定し、
+//                  そのターンの最後の報告で礼金・評判・調査度などを反映する。
 //                  dispatch.js が管理する）
 //   adventurerProgress：冒険者ごとの実績（レベル・経験値、今のランク、
 //                  累計獲得調査度、今のランクで稼いだ調査度、派遣回数、
@@ -45,7 +45,7 @@
 //                  通知に使う。tavern.js の checkDishCutoffNotice が更新する）
 //   knownDrinkCutoffCount：飲み物の足切り項目数のうち、通知済みの段階
 //                  （評判500で1項目、900で2項目。tavern.js が更新する）
-//   items.drinks[id]：{ unlocked, owned, smell, mouthfeel, temperature,
+//   items.drinks[id]：{ unlocked, owned, smell, mouthfeel,
 //                  servedCount }。香り・口当たり・温度は入手時にランダムで
 //                  決まる個体パラメータ、servedCount は提供杯数
 //                  （派生飲み物の解禁判定に使う）
@@ -128,7 +128,7 @@ let ownedDishIds = [];
 
 // ===== 状態の作成 =====
 
-// 飲み物の入手時ランダム項目（香り・口当たり・温度）を1つ分抽選する
+// 飲み物の入手時ランダム項目（香り・口当たり）を1つ分抽選する
 // 入手経路によらず、入手した時点で決まる（2026-12-16 飲み物再設計）
 function rollDrinkInstanceParams() {
   const params = {};
@@ -143,6 +143,8 @@ function rollDrinkInstanceParams() {
 // 飲み物の所持記録に個体パラメータが無ければ抽選して付ける
 function ensureDrinkInstanceParams(record) {
   if (!record) return record;
+  // 廃止した温度は旧セーブに残っていても捨てる（2026-12-31）
+  delete record.temperature;
   const rolled = rollDrinkInstanceParams();
   Object.keys(DRINK_INSTANCE_PARAM_RANGES).forEach(function (key) {
     const range = DRINK_INSTANCE_PARAM_RANGES[key];
@@ -332,11 +334,11 @@ function normalizeState(saved) {
         owned: typeof record.owned === "boolean" ? record.owned : false,
       };
 
-      // 飲み物の個体パラメータ（香り・口当たり・温度）と提供杯数。
+      // 飲み物の個体パラメータ（香り・口当たり）と提供杯数。
       // 旧セーブの所持飲み物には、読み込み時にランダム付与する
       if (kind === "drinks") {
         const drinkRecord = result.items[kind][item.id];
-        ["smell", "mouthfeel", "temperature"].forEach(function (key) {
+        ["smell", "mouthfeel"].forEach(function (key) {
           if (Number.isInteger(record[key])) {
             drinkRecord[key] = record[key];
           }
@@ -439,7 +441,7 @@ function normalizeState(saved) {
   }
 
   // 報告待ちの派遣結果（無い古いセーブでは空にする。
-  // 形の整ったものだけ引き継ぐ。反映は翌朝の報告ステップで1回だけ行い、
+  // 形の整ったものだけ引き継ぐ。反映はそのターンの最後の報告で1回だけ行い、
   // 反映済みのものは一覧から外れるので、リロードで二重に反映されない）
   result.pendingDispatchReports = [];
   if (Array.isArray(s.pendingDispatchReports)) {
@@ -874,20 +876,6 @@ function normalizeState(saved) {
   // 性格（勇敢さ・判断傾向）の段階は従来どおりなので触らない。
   const savedVersion = Number.isInteger(s.version) ? s.version : 1;
 
-  // 旧セーブの移行（形式バージョン3、2026-12-23）：
-  // 利益体系を設定し直し、料理利益が旧水準の÷4.5になったので、
-  // 所持中の生成料理の利益を÷4.5（四捨五入、最低1G）で移行する。
-  // 相対的な高低は保持される。手設定料理はマスター参照なので触らない。
-  // 飲み物もマスター参照（state には利益を持たない）ので自動で新利益になる。
-  // 新形式（バージョン3）のセーブには適用しないので、何度読み込んでも変わらない。
-  if (savedVersion < 3) {
-    result.dishes.list.forEach(function (dish) {
-      if (isPlainObject(dish) && typeof dish.profit === "number") {
-        dish.profit = Math.max(1, Math.round(dish.profit / 4.5));
-      }
-    });
-  }
-
   if (savedVersion < 2) {
     Object.keys(result.adventurers).forEach(function (id) {
       const entry = result.adventurers[id];
@@ -1235,7 +1223,7 @@ function giveItem(kind, id) {
   record.owned = true;
   record.unlocked = true;
 
-  // 飲み物は入手した時点で香り・口当たり・温度が決まる
+  // 飲み物は入手した時点で香り・口当たりが決まる
   // （入手経路によらない。すでに決まっている場合はそのまま）
   if (kind === "drinks") {
     ensureDrinkInstanceParams(record);
@@ -1301,19 +1289,15 @@ function loadGeneratedDishesFromState() {
       ingredientId: d.ingredientId || "",
       seasoningId: d.seasoningId || "",
       rarity: typeof d.rarity === "number" ? d.rarity : undefined,
-      profit: typeof d.profit === "number" ? d.profit : undefined,
       tags: Array.isArray(d.tags)
         ? d.tags.filter(function (tag) {
             return typeof tag === "string";
           })
         : [],
-      // 新パラメータ（量・温度・大衆向け度・価格帯）。旧セーブには無いので、
-      // その場合は undefined のままにして、normalizeDish でランダム付与する
-      // （旧パラメータの speed は価格帯として読み替えない）
-      priceBand: Number.isInteger(d.priceBand) ? d.priceBand : undefined,
-      quantity: Number.isInteger(d.quantity) ? d.quantity : undefined,
-      temperature: Number.isInteger(d.temperature) ? d.temperature : undefined,
-      popularity: Number.isInteger(d.popularity) ? d.popularity : undefined,
+      // 食事まわり（消費食糧・食事経験値・追加効果。meals.js が補う）
+      foodCost: typeof d.foodCost === "number" ? d.foodCost : undefined,
+      mealExp: typeof d.mealExp === "number" ? d.mealExp : undefined,
+      mealEffects: isPlainObject(d.mealEffects) ? d.mealEffects : undefined,
     });
     ownedDishIds.push(d.id);
 
@@ -1365,7 +1349,7 @@ function saveGame() {
       return d.generated && ownedDishIds.includes(d.id);
     })
     .map(function (d) {
-      // 新パラメータが未付与の料理（旧セーブ由来）には、保存前に付与しておく
+      // 廃止項目の除去などのため、保存前に正規化しておく
       if (typeof normalizeDish === "function") normalizeDish(d);
       return {
         id: d.id,
@@ -1377,14 +1361,12 @@ function saveGame() {
         ingredientId: d.ingredientId || "",
         seasoningId: d.seasoningId || "",
         rarity: typeof d.rarity === "number" ? d.rarity : undefined,
-        profit: typeof d.profit === "number" ? d.profit : undefined,
         tags: Array.isArray(d.tags) ? d.tags.slice() : [],
-        priceBand: Number.isInteger(d.priceBand) ? d.priceBand : undefined,
-        quantity: Number.isInteger(d.quantity) ? d.quantity : undefined,
-        temperature: Number.isInteger(d.temperature)
-          ? d.temperature
+        foodCost: typeof d.foodCost === "number" ? d.foodCost : undefined,
+        mealExp: typeof d.mealExp === "number" ? d.mealExp : undefined,
+        mealEffects: isPlainObject(d.mealEffects)
+          ? Object.assign({}, d.mealEffects)
           : undefined,
-        popularity: Number.isInteger(d.popularity) ? d.popularity : undefined,
       };
     });
 

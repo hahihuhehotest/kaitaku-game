@@ -1262,18 +1262,20 @@ async function loadDrinks() {
   const ids = new Set();
 
   data.forEach(function(d) {
-    // マスター固定は原料（type）・度数（alcohol 1〜5）・レア度・大衆向け度。
-    // 香り・口当たり・温度は入手時ランダムなのでマスターには持たない
+    // マスター固定は原料（type）・度数（alcohol 1〜5）・レア度。
+    // 香り・口当たりは入手時ランダムなのでマスターには持たない
     if (
       !d.id || !d.name || !d.type ||
       !Number.isInteger(d.alcohol) ||
-      !Number.isInteger(d.rarity) ||
-      !Number.isInteger(d.popularity)
+      !Number.isInteger(d.rarity)
     ) {
       throw new Error(
-        "飲み物に id、name、type、alcohol（度数1〜5）、rarity、popularity（大衆向け度1〜3）が必要です。"
+        "飲み物に id、name、type、alcohol（度数1〜5）、rarity が必要です。"
       );
     }
+    // 廃止した項目が残っていたら捨てる（2026-12-31）
+    delete d.popularity;
+    delete d.profit;
 
     if (ids.has(d.id)) {
       throw new Error("飲み物IDが重複しています：" + d.id);
@@ -1292,10 +1294,6 @@ async function loadDrinks() {
     if (d.rarity < 1 || d.rarity > 5) {
       throw new Error(d.name + "の rarity が不正です：" + d.rarity + "（1〜5）");
     }
-    if (d.popularity < 1 || d.popularity > 3) {
-      throw new Error(d.name + "の popularity が不正です：" + d.popularity + "（1〜3）");
-    }
-
     // 入手経路（acquisition）。旧 commerceOnly / eventOnly の印は route から導出する
     d.acquisition = normalizeAcquisition(d, "飲み物");
     if (d.acquisition.route === "commerce") {

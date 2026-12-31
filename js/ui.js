@@ -1316,7 +1316,7 @@ function buildShopDrinksPanel(container) {
               drink.name +
               "（" + drink.type +
               "／レア度" + drink.rarity +
-              "・利益" + drink.profit + " G／" +
+              "／" +
               drinkParamsToText(drink) +
               "／提供" + (drink.servedCount || 0) + "杯）"
             );
@@ -1376,9 +1376,7 @@ function buildShopDishesPanel(container) {
             let line =
               "・" + dish.name +
               "（主材：" + dish.main +
-              "／レア度" + getDishRarity(dish) +
-              "・利益" + getDishProfit(dish) + " G・" +
-              dishParamsToText(dish) + "）";
+              "／レア度" + getDishRarity(dish) + "）";
             if (Array.isArray(dish.tags) && dish.tags.length > 0) {
               line += "　タグ：" + dish.tags.join("、");
             }

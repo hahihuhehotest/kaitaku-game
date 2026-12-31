@@ -12,11 +12,16 @@
 //   来店者ごとに派遣先（解放済み地域の発見済み場所）を選ぶか
 //   「派遣しない」を選ぶ。不機嫌な冒険者と、スタミナが受諾ラインまで
 //   回復していない冒険者は受けない。
-//   確定した夜は出発までで、結果は出さない。判定（進行・イベント抽選）は
-//   派遣時に内部で確定して state.pendingDispatchReports に保持し、
-//   翌朝、朝の行動の前に「派遣の報告」ステップで表示・反映する
-//   （礼金・評判・調査度・獲得物・経験値／レベルアップはその時点で加算。
-//     リロードしても結果は変わらない）。
+//   判定（進行・イベント抽選）は派遣時に内部で確定して
+//   state.pendingDispatchReports に保持し、そのターンの最後
+//   （1日の結果。食事・支援・収支の清算のあと）に表示・反映する
+//   （2026-12-31。旧は翌朝の報告ステップで、テンポが悪いため変更。
+//     礼金・評判・調査度・獲得物・経験値／レベルアップはその時点で加算。
+//     派遣確定後・結果画面の前に閉じた場合は報告待ちのまま保存され、
+//     再開後のそのターンの最後に反映される。リロードしても結果は
+//     変わらず、二重にも反映されない。
+//     旧セーブで報告日を迎えた報告待ちが残っている場合だけ、
+//     従来の朝の「派遣の報告」ステップで救済する）。
 //   派遣した冒険者は到達した深さで1〜6ターン来店しない【仮置き】。
 //   不在が明ければスタミナ未回復でも来店するが、受諾ライン
 //   （志向2軸で決まる50〜100％【仮置き】）まで回復していない間は
@@ -66,7 +71,7 @@
 // （今のランクで稼いだ新規調査度の累計が閾値を超えたら上がる。
 //   余りは持ち越し。閾値は config の DISPATCH_RANK_UP_SURVEY【仮置き】）。
 // 能力は1〜100（力・洞察・速さ・熟練。熟練の内部キーは experience）、
-// スタミナ上限は生成時40〜80・レベルアップで最大100。
+// スタミナ上限は生成時50〜80【仮置き。下限は2026-12-31に40から50へ引き上げ】・レベルアップで最大100。
 //
 // 保存するもの：
 //   state.dispatchCheckpoints：突破済みチェックポイントのキー一覧
@@ -74,7 +79,7 @@
 //   state.lastDispatchByAdventurer：冒険者ごとの前回の派遣先
 //     （「前回と同じ」を繰り返す導線用）
 //   state.dispatchHistory：派遣の記録（新しい順、保持件数は上限あり）
-//   state.pendingDispatchReports：報告待ちの派遣結果（翌朝に反映・表示）
+//   state.pendingDispatchReports：報告待ちの派遣結果（そのターンの最後に反映・表示）
 //   state.adventurerProgress[id]：rank（ランクアップ後のランク）、
 //     totalSurvey（累計獲得調査度）、surveySinceRankUp（今のランクで
 //     稼いだ調査度）、totalDispatches（派遣回数）、awayUntilDay
@@ -361,15 +366,20 @@ function formatLevelUpGrowthText(levelUp) {
 
 // ===== スタミナ =====
 
-// ランクに応じたスタミナを1つ抽選する
+// ランクに応じたスタミナを1つ抽選する（下限50【仮置き】）
 function rollExpeditionStamina(rank) {
   const range =
     DISPATCH_STAMINA_BY_RANK[rank] || DISPATCH_STAMINA_BY_RANK.G;
-  return range[0] + Math.floor(Math.random() * (range[1] - range[0] + 1));
+  const rolled =
+    range[0] + Math.floor(Math.random() * (range[1] - range[0] + 1));
+  return Math.max(DISPATCH_STAMINA_MIN, rolled);
 }
 
 // 冒険者にスタミナが無ければ付与する（旧セーブ・固定コア用）
-// 上限100を超える旧スケールの値は100に丸める
+// 上限100を超える旧スケールの値は100に丸め、下限50【仮置き】未満の
+// 旧セーブの値は50に引き上げる（2026-12-31 試遊所見：下限40だと
+// 入ってすぐ帰るだけになるため）。引き上げ時は現在値も割合を保って
+// 引き上げる（満タン＝記録なしはそのまま満タン）。
 // （旧セーブの能力・スタミナの本格的な移行は state.js 側の担当）
 function ensureExpeditionStamina(adventurer) {
   if (!adventurer) return 0;
@@ -381,6 +391,25 @@ function ensureExpeditionStamina(adventurer) {
   }
   if (adventurer.expeditionStamina > DISPATCH_STAMINA_MAX) {
     adventurer.expeditionStamina = DISPATCH_STAMINA_MAX;
+  }
+  if (adventurer.expeditionStamina < DISPATCH_STAMINA_MIN) {
+    const before = adventurer.expeditionStamina;
+    adventurer.expeditionStamina = DISPATCH_STAMINA_MIN;
+    const progress =
+      state && isPlainObject(state.adventurerProgress)
+        ? state.adventurerProgress[adventurer.id]
+        : null;
+    if (progress && Number.isInteger(progress.currentStamina)) {
+      progress.currentStamina = Math.min(
+        DISPATCH_STAMINA_MIN,
+        Math.max(
+          0,
+          Math.round(
+            (progress.currentStamina * DISPATCH_STAMINA_MIN) / before,
+          ),
+        ),
+      );
+    }
   }
   return adventurer.expeditionStamina;
 }
@@ -827,7 +856,7 @@ function getDispatchAbsenceTurns(reachedDepth, exhausted) {
 
 // ===== 派遣先とチェックポイント =====
 
-// 報告待ちの派遣結果の一覧（翌朝の報告で反映・表示する）
+// 報告待ちの派遣結果の一覧（そのターンの最後の報告で反映・表示する）
 function getPendingDispatchReports() {
   if (!state || !Array.isArray(state.pendingDispatchReports)) return [];
   return state.pendingDispatchReports;
@@ -1069,13 +1098,13 @@ function rollCheckpoint(adventurer, checkpoint) {
   };
 }
 
-// ===== 派遣の実行（夜に確定し、翌朝の報告で反映する）=====
+// ===== 派遣の実行（判定を確定し、そのターンの最後の報告で反映する）=====
 
 // 派遣1件の判定を確定し、報告待ちとして保持する。
-// その夜は出発までで、礼金・評判・調査度・獲得物・経験値／レベルアップは
-// 翌朝の報告（applyPendingDispatchReports）で反映する。
+// 礼金・評判・調査度・獲得物・経験値／レベルアップは、そのターンの
+// 最後の報告（applyPendingDispatchReports）で反映する。
 // スタミナの消費と不在の設定だけは派遣時に確定する
-// （翌朝の回復・来店判定に使うため）。
+// （回復・来店判定に使うため）。
 // 不機嫌な冒険者と、スタミナが受諾ラインまで回復していない
 // 冒険者は受けない（不在が明ければ来店自体はする）。
 // adventurerIndex は来店者としての添字（機嫌判定用。省略時は機嫌を問わない）
@@ -1121,7 +1150,7 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
   }
 
   // 報告待ちの分まで含めたエリア調査度から進む
-  // （同じ夜に複数人を同じ場所へ派遣しても二重に進まない）
+  // （同じターンに複数人を同じ場所へ派遣しても二重に進まない）
   const initialAreas = getProjectedPlaceAreas(area, placeIndex);
   const initialSurvey = sumPlaceAreas(initialAreas);
   const areas = initialAreas.slice();
@@ -1292,7 +1321,7 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
     }
   });
 
-  // 地域連動（情報度・街道・大型・竜）の加算量。反映は翌朝の報告で
+  // 地域連動（情報度・街道・大型・竜）の加算量。反映はそのターンの最後の報告で
   let largeGain = 0;
   clearedNow.forEach(function (checkpoint) {
     if (checkpoint.kind === "large") {
@@ -1305,7 +1334,7 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
   const roadGain =
     gained > 0 ? Math.ceil(gained * DISPATCH_REGION_ROAD_RATE) : 0;
 
-  // 地域限定の品の獲得抽選（入手の反映は翌朝の報告で。
+  // 地域限定の品の獲得抽選（入手の反映はそのターンの最後の報告で。
   // 報告待ちで予約済みのイベントは候補から外す）
   let itemEvent = null;
   if (
@@ -1438,21 +1467,34 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
   return report;
 }
 
-// 報告待ちのうち、報告日を迎えたものを反映する（翌朝の報告ステップで呼ぶ）
-// 経験値（新規調査度分＋場所踏破の初回ボーナス）の加算と
-// レベルアップもここで行う。
+// 報告待ちを反映する。経験値（新規調査度分＋場所踏破の初回ボーナス）の
+// 加算とレベルアップもここで行う。
+// 通常は1日の結果（そのターンの最後）から
+// applyPendingDispatchReports({ includeTodayReports: true }) で呼ぶ。
+// このとき、そのターン（以前）に派遣した報告は報告日（翌日）を待たずに
+// すべて反映する。派遣確定後・結果画面の前に閉じた場合も、報告待ちが
+// 保存されているので再開後のそのターンの最後にここで反映される。
+// オプション無しでは報告日を迎えたものだけを反映する
+// （旧セーブの報告待ち救済＝朝の報告ステップ用）。
 // 戻り値：反映した報告の一覧（expGain / levelUps / rankUps 等を
 // 付けたもの）。無ければ空
-function applyPendingDispatchReports() {
+function applyPendingDispatchReports(options) {
+  const includeTodayReports = !!(options && options.includeTodayReports);
+  const isDue = function (report) {
+    if (report.reportDay <= day) return true;
+    return (
+      includeTodayReports &&
+      Number.isInteger(report.dispatchDay) &&
+      report.dispatchDay <= day
+    );
+  };
   const pending = getPendingDispatchReports();
-  const due = pending.filter(function (report) {
-    return report.reportDay <= day;
-  });
+  const due = pending.filter(isDue);
   if (due.length === 0) return [];
 
   // 先に一覧から外してから反映する（反映中の保存で二重にならないように）
   state.pendingDispatchReports = pending.filter(function (report) {
-    return report.reportDay > day;
+    return !isDue(report);
   });
 
   const applied = [];
@@ -1590,14 +1632,15 @@ function applyPendingDispatchReports() {
   return applied;
 }
 
-// 報告日を迎えた報告待ちがあるか
+// 報告日を迎えた報告待ちがあるか（旧セーブの救済判定用。
+// そのターンの派遣は報告日が翌日なので、ここには掛からない）
 function hasDueDispatchReports() {
   return getPendingDispatchReports().some(function (report) {
     return report.reportDay <= day;
   });
 }
 
-// 翌朝の「派遣の報告」ステップを表示する（報告が無ければ false）
+// 旧セーブ救済用の「派遣の報告」ステップを表示する（報告が無ければ false）
 // 反映はこの時点で済ませ、画面には結果の一覧を出す
 function showDispatchReportStep() {
   if (!hasDueDispatchReports()) return false;
@@ -1830,7 +1873,7 @@ function renderDispatchStatus(container) {
       : "派遣で不在の冒険者はいません。";
   container.appendChild(absentLine);
 
-  // 報告待ちの派遣（翌朝の報告で反映される）
+  // 報告待ちの派遣（そのターンの最後の報告で反映される）
   const pending = getPendingDispatchReports();
   if (pending.length > 0) {
     const pendingLine = document.createElement("p");
@@ -1848,7 +1891,7 @@ function renderDispatchStatus(container) {
           );
         })
         .join("、") +
-      "。結果は翌朝の報告で分かる。";
+      "。結果は1日の結果の派遣報告で分かる。";
     container.appendChild(pendingLine);
   }
 }

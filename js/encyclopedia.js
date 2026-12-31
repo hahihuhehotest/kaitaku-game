@@ -137,17 +137,14 @@ text = item.fieldLabel + "：" + item.dishValue;
 } else {
 text =
 "原料・" + item.type +
-"／度数" + item.alcohol +
-"／大衆向け度" + item.popularity +
-"（利益" + item.profit + " G）";
-// 所持済みなら、入手時に決まった香り・口当たり・温度と提供杯数も出す
+"／度数" + item.alcohol;
+// 所持済みなら、入手時に決まった香り・口当たりと提供杯数も出す
 const record = state && state.items.drinks[item.id];
 if (record && record.owned) {
 ensureDrinkInstanceParams(record);
 text +=
 "／香り" + record.smell +
 "・口当たり" + record.mouthfeel +
-"・温度" + record.temperature +
 "／提供" + record.servedCount + "杯";
 }
 }

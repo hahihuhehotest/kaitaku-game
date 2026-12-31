@@ -17,7 +17,7 @@
 // questRewardBonus → dispatch.js の礼金（キーは旧名のまま）
 // moodSave → dispatch.js の機嫌判定（その日1回だけ抽選し、結果を使い回す）
 // tagChanceBonus → dishes.js の特殊タグ付与率（調理場の品）
-// dishProfitBonus → dishes.js の料理生成時の利益（調理場の品。生成時に焼き込む）
+// dishProfitBonus → 旧効果（現在は効果なし）
 
 // ===== マスタと所持・装備 =====
 
@@ -259,7 +259,7 @@ return "食事をしなかった冒険者が、" + percent + "％の確率で不
 case "tagChanceBonus":
 return "料理開発で特殊タグが付く確率 +" + effect.value + "ポイント";
 case "dishProfitBonus":
-return "料理開発で作る料理の利益 +" + percent + "％（現在は効果なし）";
+return "料理開発の品（現在は効果なし）";
 default:
 return "";
 }

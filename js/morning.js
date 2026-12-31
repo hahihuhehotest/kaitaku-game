@@ -650,7 +650,7 @@ function chooseCommerceOption(option) {
     // （listenToMarketRumor の中で markMorningActed する）
     message = listenToMarketRumor();
   } else if (option.id === "buyInfo") {
-    // 調査報告を受ける（お金が足りなければ何も消費しない。regions.js）
+    // 調査報告を受ける（無料。regions.js）
     message = buyRegionInfo();
 
     // 報告を受けられたときだけ、要点をテロップでも知らせる
@@ -804,7 +804,7 @@ function closeBackAlleyList() {
 
 // 品物の属性を1行で表す
 // 香辛料：確定する項目と値、fixedTag があればその旨
-// 飲み物：種類・度数・香り・口当たりと利益
+// 飲み物：原料・度数
 function buildBackAlleyAttributeText(kind, item) {
   if (kind === "seasonings") {
     return (
@@ -820,9 +820,7 @@ function buildBackAlleyAttributeText(kind, item) {
   return (
     "原料：" + item.type +
     "／度数：" + item.alcohol +
-    "／大衆向け度：" + item.popularity +
-    "／利益 " + item.profit + "G" +
-    "（香り・口当たり・温度は入手時に決まる）"
+    "（香り・口当たりは入手時に決まる）"
   );
 }
 

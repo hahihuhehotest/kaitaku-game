@@ -34,7 +34,7 @@ function setupEventListeners() {
     .getElementById("nextDayButton")
     .addEventListener("click", goToNextDay);
 
-  // 派遣の報告（翌朝、朝の行動の前）
+  // 派遣の報告（旧セーブ救済用）
   document
     .getElementById("finishDispatchReportButton")
     .addEventListener("click", finishDispatchReport);
@@ -178,8 +178,10 @@ async function initGame() {
     // セーブデータの読み込み（なければ新しいゲーム）
     const isNewGame = loadGame();
 
-    // 報告待ちの派遣があり、報告日の朝なら、朝の行動の前に報告を出す
-    // （派遣した夜にリロードした場合は報告日がまだ来ていないので出ない）
+    // 旧セーブで報告日を迎えた報告待ちが残っていれば、朝の行動の前に出す
+    // （通常の派遣結果はそのターンの最後に反映済みなので、ここには残らない。
+    //   派遣確定後に結果画面へ進む前に閉じた場合は報告日がまだ来ていないので
+    //   出ず、そのターンの最後の報告で反映される）
     if (typeof showDispatchReportStep === "function") {
       showDispatchReportStep();
     }

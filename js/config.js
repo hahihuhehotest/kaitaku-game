@@ -377,7 +377,7 @@ const DECORATION_PLACE_LABELS = { entrance: "玄関", interior: "店内", kitche
 //   moodSave         : 料理・飲み物どちらも注文しなかった冒険者が value の確率で不機嫌にならない
 //                      （その日の機嫌判定で1回だけ抽選し、結果はその日中一貫させる）
 //   tagChanceBonus   : （調理場）料理生成時の特殊タグ付与率 +value ポイント
-//   dishProfitBonus  : （調理場）料理生成時に、その料理の利益 +value（割合。生成時に焼き込む）
+//   dishProfitBonus  : （調理場）旧効果。現在は効果なし（互換のため種類だけ残す）
 const DECORATION_EFFECT_KINDS = [
   "visitorConcept", "softenBad", "pairExtraBonus", "generalBonus",
   "abilityBoost", "evalBonus", "talkExtra", "infoRegionBonus",
@@ -427,8 +427,8 @@ const COMMERCE_PRICE_MULTIPLIER = 10;
 //   資材集め部門（materials）：「話をする」（少しレアな品や地域限定の品の
 //     手がかり。旧・市場の噂話の流用）＋候補リストから少しレアな
 //     食材・調味料・飲み物を買う（data/commerce.json、commerce.js）
-//   調査部門（survey）：「調査報告を受ける」（地方の情報・調査が進む。
-//     旧・商会の「情報を買う」の流用。regions.js の buyRegionInfo）
+//   調査部門（survey）：「調査報告を受ける」（地方の情報・調査が進む。無料。
+//     regions.js の buyRegionInfo）
 //   工房（workshop）：選択肢は無く、製作物のリストから作る
 //     （decorations.js の craftDecoration）
 // 旧・商会の救済（「重要な情報を買う」、region-events.js のリスト）は
@@ -439,7 +439,7 @@ function getCommerceOptions(mode) {
       {
         id: "buyInfo",
         label: "調査報告を受ける",
-        description: "地方の情報・調査が進む（" + REGION_INFO_BUY_COST + " G）"
+        description: "地方の情報・調査が進む（無料）"
       }
     ];
   }
@@ -1434,55 +1434,15 @@ const dishFieldLabels = {
   style: "スタンス"
 };
 
-// 料理の新パラメータ（2026-12-15 追加、2026-12-16から足切り判定に使用。料理側の固定値で、
-// 冒険者の好みではない。生成時にランダムで決まる）
-// どれも1〜3：quantity（量。3が一番多い）／temperature（温度。1が冷たい、3が熱々）／
-// popularity（大衆向け度。3が一番大衆向け）／
-// priceBand（価格帯。1が安い、3が高い。2026-12-16に提供スピードと置き換え。
-//   レアリティ・利益とは相関させず、ランダムに決める）
-const DISH_PARAM_KEYS = ["quantity", "temperature", "popularity", "priceBand"];
+// 料理の量・温度・大衆向け度・価格帯・利益は、開拓ゲームでは
+// 使わないため2026-12-31に廃止した（表示・判定・生成のいずれからも外す）
 
-const dishParamLabels = {
-  quantity: "量",
-  temperature: "温度",
-  popularity: "大衆向け度",
-  priceBand: "価格帯"
-};
-
-// 大衆向け度の抽選の重み【仮置き】
-// 値段（レアリティ由来）と反比例の傾向にする：レアリティが高いほど
-// 大衆向け度が低くなりやすい（完全固定ではなく傾向）。
-// 行はレアリティ1〜5、列は大衆向け度1・2・3の重み
-const POPULARITY_WEIGHTS_BY_RARITY = {
-  1: [1, 3, 6],
-  2: [2, 4, 4],
-  3: [3, 4, 3],
-  4: [5, 3, 2],
-  5: [7, 2, 1]
-};
-
-// 料理の利益（2026-12-23 設定し直し。現実の飲食店の利益水準に寄せ、
-// 最低10G・飲み物最低1Gの体系にした。クエスト報酬・商会価格・装飾価格・
-// 増築費は据え置きなので、装飾などは相対的に重く見える）
-// 基準値はレア度1〜5で 10/22/39/55/73G【仮置き】
-// （旧45/100/175/248/330Gの÷4.5）。手設定料理は data/dishes.json の固定値。
-// 生成料理の利益は基準値で確定ではなく、レア度ごとの幅
-// （基準値の約0.7〜1.45倍。隣のレア度と重なる）でランダムに決まる【仮置き】。
-// 「利益が高いからメニューに入れる」という判断が出るのが狙い
-const DISH_PROFIT_BASE_BY_RARITY = [10, 22, 39, 55, 73];
-const DISH_PROFIT_RANGE_BY_RARITY = [
-  [7, 15],
-  [15, 32],
-  [27, 55],
-  [38, 80],
-  [50, 105]
-];
 
 // 飲み物の値の一覧（2026-12-16 再設計）
 // type：原料（カテゴリ好み）、alcohol：度数1〜5、
 // smell：香りの濃さ1〜4、mouthfeel：口当たりの重さ1〜4（数値項目は
 // 冒険者の理想値からの距離で評価する。adventurer.js 参照）
-// マスター固定は原料・度数・レア度・大衆向け度。香り・口当たり・温度は
+// マスター固定は原料・度数・レア度。香り・口当たりは
 // 入手時にランダムで決まり、所持飲み物ごとに保存される（state.js）
 const validDrinkValues = {
   type: ["麦", "米", "果実", "その他"],
@@ -1511,18 +1471,15 @@ const DRINK_IDEAL_WEIGHTS = {
 // 数値項目の距離→評価点【仮置き】（差0／1／2／3以上。和らげた数値）
 const DRINK_DISTANCE_RATINGS = [5, 4, 3, 0];
 
-// 飲み物の入手時ランダム項目の範囲（香り・口当たりは1〜4、温度は1〜3）
+// 飲み物の入手時ランダム項目の範囲（香り・口当たりは1〜4）
 const DRINK_INSTANCE_PARAM_RANGES = {
   smell: [1, 4],
-  mouthfeel: [1, 4],
-  temperature: [1, 3]
+  mouthfeel: [1, 4]
 };
 
 const drinkParamLabels = {
   alcohol: "度数",
-  temperature: "温度",
-  rarity: "レア度",
-  popularity: "大衆向け度"
+  rarity: "レア度"
 };
 
 // 好みの対象（料理と飲み物）
@@ -1567,18 +1524,21 @@ const PREF_CATEGORY_NAMES = ["dish", "drink"];
 // 仕組みは dispatch.js。数値はどれも【仮置き】で、あとから調整する前提。
 
 // スタミナ（派遣で消費する独立パラメータ。能力「力」とは別物）
-// 1〜100で、生成時は40〜80の範囲に収まるよう、ランクごとの範囲で
+// 生成時は50〜80の範囲に収まるよう、ランクごとの範囲で
 // ランダムに決まる【仮置き】（2026-12-28。旧は60〜140。
-// ランク帯は残すが、レベルアップで上限100まで伸びる余地を残す）
+// ランク帯は残すが、レベルアップで上限100まで伸びる余地を残す。
+// 2026-12-31 試遊所見：下限40だと入ってすぐ帰るだけになるため、
+// 下限を50に引き上げた。E・F・Gの下限も50にそろえる）
+const DISPATCH_STAMINA_MIN = 50;
 const DISPATCH_STAMINA_BY_RANK = {
   S: [65, 80],
   A: [62, 78],
   B: [58, 75],
   C: [54, 70],
   D: [50, 66],
-  E: [46, 62],
-  F: [43, 58],
-  G: [40, 55]
+  E: [50, 62],
+  F: [50, 58],
+  G: [50, 55]
 };
 
 // スタミナ上限の絶対上限（レベルアップ成長でもここまで）
@@ -1586,13 +1546,14 @@ const DISPATCH_STAMINA_MAX = 100;
 
 // スタミナの判明段階（低／中／高）の境界【仮置き】
 // 能力の会話で段階1はこの帯、段階2で正確な数字が判明する。
-// 生成範囲40〜80の中で低／中／高がだいたい均等に出る境界にしてある
+// 生成範囲50〜80の中で低／中／高がだいたい均等に出る境界にしてある
 // （能力の帯1〜35／36〜65／66〜100をそのまま使うと「低」が生成では
-//   出なくなってしまうため、スタミナ専用の帯にする）
+//   出なくなってしまうため、スタミナ専用の帯にする。
+//   2026-12-31 下限50への引き上げに合わせて境界も上げた【仮置き】）
 const DISPATCH_STAMINA_TIERS = [
-  { label: "低", min: 1, max: 50 },
-  { label: "中", min: 51, max: 65 },
-  { label: "高", min: 66, max: 100 }
+  { label: "低", min: 1, max: 59 },
+  { label: "中", min: 60, max: 69 },
+  { label: "高", min: 70, max: 100 }
 ];
 
 // 場所は4つのエリア（A〜D）に分かれ、各エリアに調査度0〜25がある
@@ -2145,55 +2106,16 @@ const GENERAL_CUSTOMER_ORDER_CHANCE_DOWN = 0.5;
 // ただし料理はメニュー料理ごとに判定し、
 // 複数通っても売り上げの高い1品だけを採用する（2品は食べない）。
 
-// 一般客がメニュー料理を注文する確率【仮置き】
-// 料理の大衆向け度（popularity 1〜3）で決まる。2のときが従来の70％。
-// 険悪な日は GENERAL_CUSTOMER_ORDER_CHANCE_DOWN が上限になる
-const GENERAL_CUSTOMER_DISH_CHANCE_BY_POPULARITY = {
-  1: 0.5,
-  2: 0.7,
-  3: 0.85
-};
 
-// ===== 冒険者の足切り判定（2026-12-16 メニュー方式）=====
-// 冒険者はメニュー料理の中から食べるものを自分で選ぶが、その前に
-// 料理の新パラメータ（量・温度・大衆向け度・価格帯）による足切りがある。
-// 足切り項目は冒険者ごとにランダムで選び、量・温度・大衆向け度の条件は
-// 「その項目が DISH_CUTOFF_MIN_VALUE 以上」。価格帯だけ向きがあり、
-// 「安く済ませたい」は価格帯 DISH_CUTOFF_MIN_VALUE 以下、
-// 「奮発したい」は価格帯 DISH_CUTOFF_MIN_VALUE 以上。
-// 足切りをすべて通った料理の中から、好み評価平均が一番高いものを選ぶ
-// （平均の判定は従来どおり）。
-// 足切り項目数は評判で段階的に増える【仮置き】
-// （minReputation 以上で、その行の count 項目。準備期間として
-//   評判200までは足切りなし。しきい値は2026-12-17に2倍へ引き上げ）
-const DISH_CUTOFF_COUNT_BY_REPUTATION = [
-  { minReputation: 500, count: 2 },
-  { minReputation: 200, count: 1 },
-  { minReputation: 0, count: 0 }
-];
+// ===== 冒険者の足切り判定 =====
+// 料理の量・温度・大衆向け度・価格帯による足切りは、項目の廃止に
+// 合わせて2026-12-31に撤去した（tavern.js の関数は互換用の空実装）
 
-// 足切りの条件値（量・温度・大衆向け度はこの値以上、
-// 価格帯は向きに応じてこの値以下／以上の料理だけが候補になる）【仮置き】
-const DISH_CUTOFF_MIN_VALUE = 2;
 
-// 価格帯の足切りが「安く済ませたい」（価格帯2以下）になる確率【仮置き】
-// ランクで寄せる：低ランクは安い方寄り、高ランクは奮発したい方寄り、
-// 中間（D）は半々。キーは冒険者のランク
-const DISH_PRICE_CUTOFF_CHEAP_CHANCE_BY_RANK = {
-  G: 0.8,
-  F: 0.8,
-  E: 0.8,
-  D: 0.5,
-  C: 0.2,
-  B: 0.2,
-  A: 0.2,
-  S: 0.2
-};
-
-// 飲み物の足切り（2026-12-16 飲み物再設計）
-// 項目は度数・温度・レア度・大衆向け度の4つ。条件は
+// 飲み物の足切り（2026-12-16 飲み物再設計、2026-12-31 項目整理）
+// 項目は度数・レア度の2つ。条件は
 //   度数：向きあり（「強いのがいい」は3以上、「弱いのがいい」は2以下）
-//   温度・大衆向け度：2以上、レア度：3以上
+//   レア度：3以上
 // 項目数は料理より1段階遅らせる【仮置き】（日次評判①が落ちすぎないため）
 //   評判500未満0項目、500〜899で1項目、900以上で2項目
 //   （しきい値は2026-12-17に2倍へ引き上げ）
@@ -2203,7 +2125,7 @@ const DRINK_CUTOFF_COUNT_BY_REPUTATION = [
   { minReputation: 0, count: 0 }
 ];
 
-const DRINK_CUTOFF_PARAM_KEYS = ["alcohol", "temperature", "rarity", "popularity"];
+const DRINK_CUTOFF_PARAM_KEYS = ["alcohol", "rarity"];
 
 // 度数の足切りが「弱いのがいい」（度数2以下）になる確率【仮置き】
 // 理想度数が低い冒険者ほど弱い方を望む形にする（理想1→0.9、理想5→0.1）
@@ -2346,9 +2268,9 @@ const REGION_INFO_EXCHANGE_RELATIONSHIP_BONUS_3 = 3;
 const REGION_MARKET_RUMOR_GAINS = { info: 1, place: 1 };
 
 // 調査部門の「調査報告を受ける」【仮置き】
-// お金を払って、ランダムな地方の情報・調査が多めに進む。竜も当たれば進む。
-// 価格は給料・投資のお金の規模に合わせた
-const REGION_INFO_BUY_COST = 20000;
+// ランダムな地方の情報・調査が多めに進む。竜も当たれば進む。
+// 2026-12-31 試遊所見により無料にした（旧20,000G）
+const REGION_INFO_BUY_COST = 0;
 const REGION_INFO_BUY_GAINS = { info: 4, road: 3, place: 4, large: 3 };
 const REGION_INFO_BUY_DRAGON_GAIN = 3;
 const REGION_INFO_BUY_DRAGON_CHANCE = 0.4;

@@ -105,15 +105,7 @@ function updateCookDetails() {
 
   if (ingredient && seasoning) {
     const predictedRarity = calculateDishRarity(ingredient, seasoning);
-    const predictedRange = getDishProfitRange(predictedRarity);
-    seasoningText +=
-      "\n予想レア度：" +
-      predictedRarity +
-      "・予想利益：" +
-      predictedRange[0] +
-      "〜" +
-      predictedRange[1] +
-      " G";
+    seasoningText += "\n予想レア度：" + predictedRarity;
   }
 
   document.getElementById("seasoningDetail").textContent = seasoningText;
@@ -133,17 +125,9 @@ function updateOwnedMaterialSummary() {
     "種";
 }
 
-// ===== レア度・利益 =====
-// ルール：
-//   ・レア度は1〜5。料理のレア度 ＝ 食材と調味料のレア度のうち高いほう
-//   ・利益の基準値はレア度1〜5で 10/22/39/55/73G
-//     （config.js の DISH_PROFIT_BASE_BY_RARITY【仮置き】。
-//     2026-12-23に現実の利益水準へ寄せて旧45/100/175/248/330Gから÷4.5で縮小）
-//   ・生成料理の利益は基準値で確定ではなく、レア度ごとの幅
-//     （DISH_PROFIT_RANGE_BY_RARITY。基準値の約0.7〜1.45倍で、
-//     隣のレア度と重なる）からランダムに決まる。
-//     「利益が高いからメニューに入れる」という判断が出るのが狙い
-//   ・手設定料理（マスターの4品）は data/dishes.json の固定値のまま
+// ===== レア度 =====
+// ルール：レア度は1〜5。料理のレア度 ＝ 食材と調味料のレア度のうち高いほう
+// （量・温度・大衆向け度・価格帯・利益は2026-12-31に廃止）
 
 function clampRarity(value) {
   const n = Number(value);
@@ -157,23 +141,7 @@ function calculateDishRarity(ingredient, seasoning) {
   return Math.max(ingredientRarity, seasoningRarity);
 }
 
-// レア度ごとの利益の基準値を返す（予想表示や、利益が無い旧料理の救済に使う）
-function calculateDishProfit(rarity) {
-  return DISH_PROFIT_BASE_BY_RARITY[clampRarity(rarity) - 1];
-}
-
-// レア度ごとの利益の幅 [最小, 最大] を返す
-function getDishProfitRange(rarity) {
-  return DISH_PROFIT_RANGE_BY_RARITY[clampRarity(rarity) - 1];
-}
-
-// 生成料理の利益を、レア度ごとの幅からランダムに決める
-function rollDishProfit(rarity) {
-  const range = getDishProfitRange(rarity);
-  return range[0] + Math.floor(Math.random() * (range[1] - range[0] + 1));
-}
-
-// 古いセーブデータ（レア度・利益がない料理）の救済。
+// 古いセーブデータ（レア度がない料理）の救済。
 // なければ素材から計算し直し、それも無理ならレア度1として補う。マスターの手設定値は上書きしない
 // 旧セーブに残っている consumption（消費食材）は、概念ごと廃止したので読み込まない
 function normalizeDish(dish) {
@@ -197,28 +165,18 @@ function normalizeDish(dish) {
   }
   dish.rarity = clampRarity(dish.rarity);
 
-  if (typeof dish.profit !== "number") {
-    dish.profit = calculateDishProfit(dish.rarity);
-  }
   // 特殊タグ（無い料理は空の一覧にする）
   if (!Array.isArray(dish.tags)) {
     dish.tags = [];
   }
-  // 旧パラメータの提供スピードは廃止済み。価格帯としては読み替えず、捨てる
+  // 廃止した項目（提供スピード・量・温度・大衆向け度・価格帯・利益）は
+  // 旧セーブに残っていても読み込まず、ここで捨てる（2026-12-31）
   delete dish.speed;
-  // 新パラメータ（量・温度・大衆向け度・価格帯。各1〜3）。
-  // 値が無い・範囲外の料理（旧セーブの生成料理など）には、
-  // ここでランダムに付与する。価格帯もレアリティ・利益とは相関させない。
-  // 生成料理は次回の保存でセーブにも残る
-  DISH_PARAM_KEYS.forEach(function (key) {
-    if (!Number.isInteger(dish[key]) || dish[key] < 1 || dish[key] > 3) {
-      // 大衆向け度だけは、レアリティと反比例の傾向で抽選する
-      dish[key] =
-        key === "popularity"
-          ? rollDishPopularity(dish.rarity)
-          : rollDishParam();
-    }
-  });
+  delete dish.quantity;
+  delete dish.temperature;
+  delete dish.popularity;
+  delete dish.priceBand;
+  delete dish.profit;
   // レシピの食事まわり（消費食糧・食事経験値・追加効果。meals.js）。
   // 無い料理（手設定・旧セーブ）は基準値で補う
   if (typeof ensureRecipeMealFields === "function") {
@@ -227,43 +185,8 @@ function normalizeDish(dish) {
   return dish;
 }
 
-// 料理の新パラメータ1つをランダムに決める（1〜3。調理法などからは導出しない）
-function rollDishParam() {
-  return 1 + Math.floor(Math.random() * 3);
-}
-
-// 大衆向け度を、レアリティと反比例の傾向で抽選する（1〜3）
-// 重みは config.js の POPULARITY_WEIGHTS_BY_RARITY【仮置き】
-// （価格はレアリティ由来なので、レアリティ基準で足りる）
-function rollDishPopularity(rarity) {
-  const weights =
-    POPULARITY_WEIGHTS_BY_RARITY[clampRarity(rarity)] || [1, 1, 1];
-  const total = weights.reduce(function (sum, w) {
-    return sum + w;
-  }, 0);
-  let roll = Math.random() * total;
-  for (let i = 0; i < weights.length; i++) {
-    roll -= weights[i];
-    if (roll < 0) return i + 1;
-  }
-  return weights.length;
-}
-
-// 料理の新パラメータを、簡潔な1行の文字列にする
-// 例：「量3・温度3・大衆向け度1・価格帯2」
-function dishParamsToText(dish) {
-  normalizeDish(dish);
-  return DISH_PARAM_KEYS.map(function (key) {
-    return dishParamLabels[key] + dish[key];
-  }).join("・");
-}
-
 function getDishRarity(dish) {
   return normalizeDish(dish).rarity;
-}
-
-function getDishProfit(dish) {
-  return normalizeDish(dish).profit;
 }
 
 // ===== 料理の生成 =====
@@ -360,18 +283,6 @@ function generateDish(ingredient, seasoning) {
   dish.ingredientId = ingredient.id;
   dish.seasoningId = seasoning.id;
   dish.rarity = calculateDishRarity(ingredient, seasoning);
-  // 利益はレア度ごとの幅でばらつく（config.js の DISH_PROFIT_RANGE_BY_RARITY）
-  dish.profit = rollDishProfit(dish.rarity);
-
-  // 装飾品の dishProfitBonus（調理場の品）：ばらつき後の利益への上乗せは、
-  // 生成した時点で料理そのものに焼き込む【仮置き】
-  const profitBonus =
-    typeof getDecorationEffectValue === "function"
-      ? getDecorationEffectValue("dishProfitBonus")
-      : 0;
-  if (profitBonus > 0) {
-    dish.profit = Math.round(dish.profit * (1 + profitBonus));
-  }
 
   dish.tags = rollDishTags(ingredient, seasoning);
 
@@ -390,15 +301,6 @@ function generateDish(ingredient, seasoning) {
     mealEffectFromItem(seasoning),
   );
 
-  // 新パラメータ（量・温度・大衆向け度・価格帯）はランダムに決める
-  // （価格帯もレアリティ・利益とは相関させない。
-  //   大衆向け度だけはレアリティと反比例の傾向で抽選する）
-  DISH_PARAM_KEYS.forEach(function (key) {
-    dish[key] =
-      key === "popularity"
-        ? rollDishPopularity(dish.rarity)
-        : rollDishParam();
-  });
 
   return {
     dish: dish,
@@ -448,21 +350,16 @@ function dishTagsEqual(a, b) {
   );
 }
 
-// 2つの料理の、4つの項目＋新パラメータ＋レア度・利益がすべて同じか
+// 2つの料理の、4つの項目＋レア度がすべて同じか
 function dishValuesEqual(a, b) {
   const fieldsEqual = Object.keys(dishFieldLabels).every(function (field) {
     return a[field] === b[field];
   });
   normalizeDish(a);
   normalizeDish(b);
-  const paramsEqual = DISH_PARAM_KEYS.every(function (key) {
-    return a[key] === b[key];
-  });
   return (
     fieldsEqual &&
-    paramsEqual &&
     getDishRarity(a) === getDishRarity(b) &&
-    getDishProfit(a) === getDishProfit(b) &&
     dishTagsEqual(a, b)
   );
 }
@@ -607,7 +504,6 @@ var dishTableOpen = false;
 var dishTableSort = null; // { key, direction: "desc" | "asc" } または null（既定の並び）
 var dishTableFilter = {
   main: "", // "" はすべて
-  params: { quantity: "", temperature: "", popularity: "", priceBand: "" },
 };
 
 // 表の列定義。key はソートのキー、value はセル表示とソート値の取り出し方
@@ -618,31 +514,8 @@ const DISH_TABLE_COLUMNS = [
   { key: "cooking", label: "調理法" },
   { key: "style", label: "スタンス" },
   { key: "rarity", label: "レア度" },
-  { key: "profit", label: "利益" },
-  { key: "quantity", label: "量" },
-  { key: "temperature", label: "温度" },
-  { key: "popularity", label: "大衆向け度" },
-  { key: "priceBand", label: "価格帯" },
   { key: "tags", label: "特殊タグ" },
 ];
-
-// パラメータ絞り込みの選択肢（足切り対策に使える形）
-// "" は指定なし。"2+" は2以上、"2-" は2以下、"3" は3のみ、"1" は1のみ
-const DISH_PARAM_FILTER_OPTIONS = [
-  { value: "", label: "指定なし" },
-  { value: "2+", label: "2以上" },
-  { value: "2-", label: "2以下" },
-  { value: "3", label: "3のみ" },
-  { value: "1", label: "1のみ" },
-];
-
-function dishMatchesParamFilter(value, filter) {
-  if (filter === "2+") return value >= 2;
-  if (filter === "2-") return value <= 2;
-  if (filter === "3") return value === 3;
-  if (filter === "1") return value === 1;
-  return true;
-}
 
 // 絞り込み条件に合う料理を返す。チェック済みの料理は対象外でも常に含める
 // （比較とチェック外しをしやすくするため）
@@ -652,9 +525,7 @@ function filterDishesForTable(owned) {
     if (dishTableFilter.main && dish.main !== dishTableFilter.main) {
       return false;
     }
-    return DISH_PARAM_KEYS.every(function (key) {
-      return dishMatchesParamFilter(dish[key], dishTableFilter.params[key]);
-    });
+    return true;
   });
 }
 
@@ -662,8 +533,6 @@ function filterDishesForTable(owned) {
 // 名前とタグは文字列で比べる
 function getDishTableSortValue(dish, key) {
   if (key === "rarity") return getDishRarity(dish);
-  if (key === "profit") return getDishProfit(dish);
-  if (DISH_PARAM_KEYS.includes(key)) return dish[key];
   if (validDishValues[key]) {
     const index = validDishValues[key].indexOf(dish[key]);
     return index === -1 ? 99 : index;
@@ -744,28 +613,6 @@ function createDishTableFilterBar() {
   mainLabel.appendChild(mainSelect);
   bar.appendChild(mainLabel);
 
-  DISH_PARAM_KEYS.forEach(function (key) {
-    const label = document.createElement("label");
-    label.className = "dish-table-filter-item";
-    label.textContent = dishParamLabels[key];
-    const select = document.createElement("select");
-    select.className = "dish-filter-param";
-    select.dataset.paramKey = key;
-    DISH_PARAM_FILTER_OPTIONS.forEach(function (def) {
-      const option = document.createElement("option");
-      option.value = def.value;
-      option.textContent = def.label;
-      select.appendChild(option);
-    });
-    select.value = dishTableFilter.params[key];
-    select.addEventListener("change", function () {
-      dishTableFilter.params[key] = select.value;
-      renderDishSelect();
-    });
-    label.appendChild(select);
-    bar.appendChild(label);
-  });
-
   return bar;
 }
 
@@ -822,10 +669,6 @@ function createSelectedDishSummary(owned, slots) {
         dish.style +
         "／レア度" +
         getDishRarity(dish) +
-        "・利益" +
-        getDishProfit(dish) +
-        " G／" +
-        dishParamsToText(dish) +
         (Array.isArray(dish.tags) && dish.tags.length > 0
           ? "／" + dish.tags.join("、")
           : "");
@@ -988,11 +831,6 @@ function renderDishSelect() {
       cooking: dish.cooking,
       style: dish.style,
       rarity: getDishRarity(dish),
-      profit: getDishProfit(dish) + " G",
-      quantity: dish.quantity,
-      temperature: dish.temperature,
-      popularity: dish.popularity,
-      priceBand: dish.priceBand,
       tags:
         Array.isArray(dish.tags) && dish.tags.length > 0
           ? dish.tags.join("、")
@@ -1037,15 +875,9 @@ function dishToText(dish) {
     "\n" +
     "レア度：" +
     getDishRarity(dish) +
-    "\n" +
-    dishParamsToText(dish) +
     (Array.isArray(dish.tags) && dish.tags.length > 0
       ? "\n" + "特殊タグ：" + dish.tags.join("、")
-      : "") +
-    "\n" +
-    "利益：" +
-    getDishProfit(dish) +
-    " G"
+      : "")
   );
 }
 
@@ -1088,10 +920,6 @@ function renderOwnedDishList() {
               d.name +
               "（レア度" +
               getDishRarity(d) +
-              "・利益" +
-              getDishProfit(d) +
-              " G・" +
-              dishParamsToText(d) +
               "）"
             );
           })
@@ -1134,11 +962,9 @@ function showCookResult(dish, fixedFields, headline) {
   });
 
   lines.push("レア度：" + getDishRarity(dish));
-  lines.push(dishParamsToText(dish));
   if (Array.isArray(dish.tags) && dish.tags.length > 0) {
     lines.push("特殊タグ：" + dish.tags.join("、"));
   }
-  lines.push("利益：" + getDishProfit(dish) + " G");
   // レシピの食事まわり（消費食糧・食事経験値・追加効果。meals.js）
   if (typeof recipeMealToText === "function") {
     lines.push(recipeMealToText(dish));
@@ -1202,22 +1028,12 @@ function startDishChoice(existing, result) {
     table.appendChild(row);
   });
 
-  // レア度・利益も比べられるようにする
+  // レア度も比べられるようにする
   [
     {
       label: "レア度",
       oldValue: getDishRarity(existing),
       newValue: getDishRarity(result.dish),
-    },
-    {
-      label: "利益",
-      oldValue: getDishProfit(existing) + " G",
-      newValue: getDishProfit(result.dish) + " G",
-    },
-    {
-      label: "量・温度・大衆向け度・価格帯",
-      oldValue: dishParamsToText(existing),
-      newValue: dishParamsToText(result.dish),
     },
     {
       label: "特殊タグ",

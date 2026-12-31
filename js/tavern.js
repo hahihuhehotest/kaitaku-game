@@ -5,7 +5,7 @@
 // 食事は meals.js の派遣組食事／全員用食事に一本化されている。
 // 旧・売上／一般客／日次評判の関数は互換のため残すが、呼ばれない。
 
-// ===== 旧・売上・利益（第4段階で撤去。互換のため残すが呼ばれない）=====
+// ===== 旧・売上の記録（第4段階で撤去。互換のため変数だけ残す）=====
 var todaysSales = {
   dish: 0,
   drink: 0,
@@ -16,34 +16,6 @@ var todaysSales = {
 
 function resetTodaysSales() {
   todaysSales = { dish: 0, drink: 0, total: 0, dishOrders: 0, drinkOrders: 0 };
-}
-
-// 飲み物1人分あたりの利益。マスターの profit をそのまま使う（金額はマスターで決める）
-// profit が無い飲み物は 0
-function getDrinkProfit(drink) {
-  return drink && typeof drink.profit === "number" ? drink.profit : 0;
-}
-
-function calculateOrderSales(evaluation, menu) {
-  const dishProfit =
-    evaluation.dishOrdered && menu.dish ? getDishProfit(menu.dish) : 0;
-  const drinkProfit =
-    evaluation.drinkOrdered && menu.drink ? getDrinkProfit(menu.drink) : 0;
-  return {
-    dishProfit: dishProfit,
-    drinkProfit: drinkProfit,
-    total: dishProfit + drinkProfit,
-    dishOrdered: !!evaluation.dishOrdered,
-    drinkOrdered: !!evaluation.drinkOrdered,
-  };
-}
-
-function formatSales(sales) {
-  if (!sales || sales.total === 0) return "注文なし（売上 0 G）";
-  const parts = [];
-  if (sales.dishOrdered) parts.push("料理 +" + sales.dishProfit + " G");
-  if (sales.drinkOrdered) parts.push("飲み物 +" + sales.drinkProfit + " G");
-  return parts.join(" / ") + " ＝ 合計 +" + sales.total + " G";
 }
 
 // ===== 旧・その日の記録（品目別の売上・一般客。第4段階で撤去）=====
@@ -82,27 +54,6 @@ function resetTodaysItemSales() {
   todaysDailyReputation = null;
 }
 
-// 売れた品目を1件ぶん記録する
-// 集計は「品目 × 単価」単位で分けるので、どの行でも 単価 × 数量 ＝ 小計 が一致する。
-// amount を渡すと、その金額がこの1件の単価になる（通常は定価の unitProfit でよい）
-function recordItemSale(kind, item, unitProfit, amount) {
-  const effectiveUnitProfit =
-    typeof amount === "number" ? amount : unitProfit;
-  const key = kind + ":" + item.id + ":" + effectiveUnitProfit;
-  if (!todaysItemSales[key]) {
-    todaysItemSales[key] = {
-      kind: kind,
-      name: item.name,
-      unit: kind === "dish" ? "食" : "杯",
-      count: 0,
-      unitProfit: effectiveUnitProfit,
-      total: 0,
-    };
-  }
-  todaysItemSales[key].count++;
-  todaysItemSales[key].total += effectiveUnitProfit;
-}
-
 // ===== 飲み物 =====
 // 飲み物は「所持している種類」の中から、開拓団の情報の「メニュー」タブで
 // 今の増築段階で出せる種類数
@@ -118,8 +69,8 @@ function recordItemSale(kind, item, unitProfit, amount) {
 var selectedDrinkIds = [];
 var drinkSelectionInitialized = false;
 
-// 所持している飲み物の一覧（マスター固定の原料・度数・レア度・大衆向け度に、
-// 入手時に決まった個体パラメータ（香り・口当たり・温度）と提供杯数を重ねた形）
+// 所持している飲み物の一覧（マスター固定の原料・度数・レア度に、
+// 入手時に決まった個体パラメータ（香り・口当たり）と提供杯数を重ねた形）
 function getOwnedDrinks() {
   return drinks
     .filter(function (d) {
@@ -132,21 +83,18 @@ function getOwnedDrinks() {
         ensureDrinkInstanceParams(record);
         merged.smell = record.smell;
         merged.mouthfeel = record.mouthfeel;
-        merged.temperature = record.temperature;
         merged.servedCount = record.servedCount;
       }
       return merged;
     });
 }
 
-// 飲み物のパラメータ表示（例：「度数3・香り2・口当たり3・温度2・大衆向け度2」）
+// 飲み物のパラメータ表示（例：「度数3・香り2・口当たり3」）
 function drinkParamsToText(drink) {
   return (
     "度数" + drink.alcohol +
     "・香り" + drink.smell +
-    "・口当たり" + drink.mouthfeel +
-    "・温度" + drink.temperature +
-    "・大衆向け度" + drink.popularity
+    "・口当たり" + drink.mouthfeel
   );
 }
 
@@ -287,7 +235,7 @@ function formatOwnedDrinkSummary() {
 // チェック済みの飲み物は絞り込みの対象外でも常に表示する。
 var drinkTableOpen = false;
 var drinkTableSort = null;
-var drinkTableFilter = { type: "", alcohol: "", popularity: "", temperature: "" };
+var drinkTableFilter = { type: "", alcohol: "" };
 
 const DRINK_TABLE_COLUMNS = [
   { key: "name", label: "飲み物名" },
@@ -295,10 +243,7 @@ const DRINK_TABLE_COLUMNS = [
   { key: "alcohol", label: "度数" },
   { key: "smell", label: "香り" },
   { key: "mouthfeel", label: "口当たり" },
-  { key: "temperature", label: "温度" },
   { key: "rarity", label: "レア度" },
-  { key: "popularity", label: "大衆向け度" },
-  { key: "profit", label: "利益" },
   { key: "servedCount", label: "提供杯数" },
 ];
 
@@ -310,12 +255,6 @@ function drinkMatchesFilter(drink) {
   if (alcoholFilter === "weak" && drink.alcohol > 2) return false;
   if (alcoholFilter === "strong" && drink.alcohol < 3) return false;
   if (alcoholFilter === "none" && drink.alcohol !== 1) return false;
-  if (drinkTableFilter.popularity === "2+" && drink.popularity < 2) {
-    return false;
-  }
-  if (drinkTableFilter.temperature === "2+" && drink.temperature < 2) {
-    return false;
-  }
   return true;
 }
 
@@ -404,15 +343,6 @@ function createDrinkTableFilterBar() {
     { value: "weak", label: "2以下" },
     { value: "strong", label: "3以上" },
   ]);
-  addFilter("温度", "temperature", [
-    { value: "", label: "指定なし" },
-    { value: "2+", label: "2以上" },
-  ]);
-  addFilter("大衆向け度", "popularity", [
-    { value: "", label: "指定なし" },
-    { value: "2+", label: "2以上" },
-  ]);
-
   return bar;
 }
 
@@ -459,7 +389,7 @@ function createSelectedDrinkSummary(owned, slots) {
       detail.textContent =
         drink.type +
         "／レア度" + drink.rarity +
-        "・利益" + getDrinkProfit(drink) + " G／" +
+        "／" +
         drinkParamsToText(drink);
       item.appendChild(detail);
       list.appendChild(item);
@@ -594,10 +524,7 @@ function renderDrinkSelect() {
           alcohol: drink.alcohol,
           smell: drink.smell,
           mouthfeel: drink.mouthfeel,
-          temperature: drink.temperature,
           rarity: drink.rarity,
-          popularity: drink.popularity,
-          profit: getDrinkProfit(drink) + " G",
           servedCount: drink.servedCount || 0,
         };
         DRINK_TABLE_COLUMNS.forEach(function (column) {
@@ -634,8 +561,7 @@ function drinkToText(drink) {
     "\n" +
     "原料：" + drink.type + "\n" +
     "レア度：" + drink.rarity + "\n" +
-    drinkParamsToText(drink) + "\n" +
-    "利益：" + getDrinkProfit(drink) + "G"
+    drinkParamsToText(drink)
   );
 }
 
@@ -761,33 +687,15 @@ function getTodaysVisitorNames() {
   });
 }
 
-// ===== 冒険者の足切り判定（2026-12-16 メニュー方式）=====
-// 冒険者はメニュー料理の中から食べるものを自分で選ぶが、その前に
-// 料理の新パラメータ（量・温度・大衆向け度・価格帯）による足切りがある。
-// 足切り項目は冒険者ごとにランダムで選び、量・温度・大衆向け度の条件は
-// 「その項目が DISH_CUTOFF_MIN_VALUE 以上」。価格帯だけ向きがあり、
-// 「安く済ませたい」は価格帯2以下、「奮発したい」は価格帯2以上で、
-// 向きはランクで寄せる（config.js の
-// DISH_PRICE_CUTOFF_CHEAP_CHANCE_BY_RANK【仮置き】）。
-// 項目数は評判で段階的に増える
-// （config.js の DISH_CUTOFF_COUNT_BY_REPUTATION【仮置き】。
-//   評判200未満は0項目＝準備期間、200〜499は1項目、500以上は2項目）。
-//
-// 足切り項目1件は { param, direction } の形で持つ。
-// direction は "min"（条件値以上）か "max"（条件値以下。価格帯の
-// 「安く済ませたい」だけ）。文字列だけの項目も受け付け、
-// その場合は "min" として扱う（normalizeCutoffEntry）。
+// ===== 冒険者の料理選択 =====
+// 量・温度・大衆向け度・価格帯による足切りは、項目の廃止に合わせて
+// 2026-12-31に撤去した。互換のため関数名だけ残し、足切りは常に無し。
+// 料理の選択は好み評価（evaluateMenu）だけで決まる
 
-// 評判に応じた足切り項目数を返す
 function getDishCutoffCount(rep) {
-  const value = typeof rep === "number" ? rep : reputation;
-  const row = DISH_CUTOFF_COUNT_BY_REPUTATION.find(function (entry) {
-    return value >= entry.minReputation;
-  });
-  return row ? row.count : 0;
+  return 0;
 }
 
-// 足切り項目1件を { param, direction } の形にそろえる
 function normalizeCutoffEntry(entry) {
   if (typeof entry === "string") {
     return { param: entry, direction: "min" };
@@ -798,106 +706,20 @@ function normalizeCutoffEntry(entry) {
   };
 }
 
-// 価格帯の足切りの向きを、冒険者のランクで寄せて決める
-// 低ランクは「安く済ませたい」（価格帯2以下）、
-// 高ランクは「奮発したい」（価格帯2以上）が出やすい【仮置き】
-function drawPriceCutoffDirection(adventurer) {
-  const rank =
-    adventurer && typeof getAdventurerRank === "function"
-      ? getAdventurerRank(adventurer)
-      : adventurer && adventurer.rank;
-  const cheapChance = DISH_PRICE_CUTOFF_CHEAP_CHANCE_BY_RANK[rank];
-  const chance = typeof cheapChance === "number" ? cheapChance : 0.5;
-  return Math.random() < chance ? "max" : "min";
-}
-
-// 足切り項目をランダムに選ぶ（重複なし）。count を省略すると
-// 今の評判に応じた項目数になる。価格帯が選ばれたら向きも決める。
-// 戻り値は { param, direction } の一覧
 function drawDishCutoffParams(count, adventurer) {
-  const wanted =
-    typeof count === "number" ? count : getDishCutoffCount(reputation);
-  const pool = DISH_PARAM_KEYS.slice();
-  const params = [];
-
-  for (let i = 0; i < wanted && pool.length > 0; i++) {
-    const index = Math.floor(Math.random() * pool.length);
-    const param = pool.splice(index, 1)[0];
-    params.push({
-      param: param,
-      direction:
-        param === "priceBand"
-          ? drawPriceCutoffDirection(adventurer)
-          : "min",
-    });
-  }
-
-  return params;
+  return [];
 }
 
-// 料理が足切り項目をすべて通るかどうか
 function dishPassesCutoff(dish, cutoffParams) {
-  if (!dish) return false;
-  normalizeDish(dish);
-  return (cutoffParams || []).every(function (entry) {
-    const cutoff = normalizeCutoffEntry(entry);
-    return cutoff.direction === "max"
-      ? dish[cutoff.param] <= DISH_CUTOFF_MIN_VALUE
-      : dish[cutoff.param] >= DISH_CUTOFF_MIN_VALUE;
-  });
+  return !!dish;
 }
 
-// 足切り項目の一覧を、記録用の簡潔な表記にする
-// 例：「量2以上／価格帯2以下」。項目が無ければ「なし」
 function cutoffParamsToText(cutoffParams) {
-  if (!cutoffParams || cutoffParams.length === 0) return "なし";
-  return cutoffParams
-    .map(function (entry) {
-      const cutoff = normalizeCutoffEntry(entry);
-      return (
-        dishParamLabels[cutoff.param] +
-        DISH_CUTOFF_MIN_VALUE +
-        (cutoff.direction === "max" ? "以下" : "以上")
-      );
-    })
-    .join("／");
+  return "なし";
 }
 
-// 足切りで料理を食べなかったときの理由文（反応文の断片）
-// 例：「今日は量の多いものが良かったようで、料理には手をつけなかった」
-//     「今日は安く済ませたかったようで、料理には手をつけなかった」
-//     「今日は温かいものが良かったし、奮発したかったようで、…」
 function buildCutoffMissReason(cutoffParams) {
-  const phrases = {
-    quantity: "量の多いもの",
-    temperature: "温かいもの",
-    popularity: "定番らしいもの",
-  };
-  const wanted = [];
-  const clauses = [];
-
-  (cutoffParams || []).forEach(function (entry) {
-    const cutoff = normalizeCutoffEntry(entry);
-    if (cutoff.param === "priceBand") {
-      clauses.push(
-        cutoff.direction === "max"
-          ? "安く済ませたかった"
-          : "奮発したかった",
-      );
-    } else {
-      wanted.push(phrases[cutoff.param] || dishParamLabels[cutoff.param]);
-    }
-  });
-
-  if (wanted.length > 0) {
-    clauses.unshift(wanted.join("や") + "が良かった");
-  }
-
-  return (
-    "今日は" +
-    clauses.join("し、") +
-    "ようで、料理には手をつけなかった"
-  );
+  return "料理には手をつけなかった";
 }
 
 // メニュー料理の中から、その冒険者が食べる料理を選ぶ
@@ -964,7 +786,7 @@ function compareDishCandidates(a, b) {
 // ===== 飲み物の足切り =====
 // 評判で項目数が決まる（料理より1段階遅い）：
 // 500未満0項目、500〜899で1項目、900以上で2項目【仮置き：config】
-// 項目は度数（向きあり）・温度・レア度・大衆向け度から重複なく抽選する
+// 項目は度数（向きあり）・レア度から重複なく抽選する
 function getDrinkCutoffCount(rep) {
   const value = typeof rep === "number" ? rep : reputation;
   for (const entry of DRINK_CUTOFF_COUNT_BY_REPUTATION) {
@@ -1029,9 +851,8 @@ function drinkCutoffMissReason(cutoffParams) {
         ? "強い飲み物ばかりだった"
         : "弱い飲み物ばかりだった";
     }
-    if (cutoff.param === "temperature") return "冷たい飲み物ばかりだった";
     if (cutoff.param === "rarity") return "庶民的な飲み物ばかりだった";
-    return "大衆向けの飲み物がなかった";
+    return "合う飲み物がなかった";
   });
   return texts.join("し、");
 }
@@ -1050,7 +871,7 @@ function checkDrinkCutoffNotice() {
   const message =
     count === 1
       ? "開拓団の評価が上がり、冒険者が飲み物にもこだわるようになった" +
-        "（度数・温度・レア度・大衆向け度のどれか1つの条件を満たさない飲み物は選ばれないことがある）。"
+        "（度数・レア度のどちらかの条件を満たさない飲み物は選ばれないことがある）。"
       : "開拓団の評価がさらに上がり、冒険者の飲み物へのこだわりが強くなった" +
         "（条件は2つになる）。";
   addLog(day + "日目：" + message);
@@ -1061,29 +882,7 @@ function checkDrinkCutoffNotice() {
 }
 
 function checkDishCutoffNotice() {
-  if (!state) return;
-
-  const current = getDishCutoffCount(reputation);
-  const known = Number.isInteger(state.knownDishCutoffCount)
-    ? state.knownDishCutoffCount
-    : 0;
-
-  if (current <= known) return;
-
-  state.knownDishCutoffCount = current;
-  const message =
-    current === 1
-      ? "開拓団の評価が上がり、冒険者の好みがうるさくなってきた。" +
-        "料理の量・温度・大衆向け度・価格帯のうち1項目の条件に" +
-        "合わない料理は、冒険者に選ばれなくなることがある。"
-      : "開拓団の評価がさらに上がり、冒険者の好みがもっとうるさくなった。" +
-        "料理の量・温度・大衆向け度・価格帯のうち2項目の条件に" +
-        "合わない料理は、冒険者に選ばれなくなることがある。";
-  addLog(day + "日目：" + message);
-  if (typeof pushTelop === "function") {
-    pushTelop("冒険者の好みがうるさくなってきた（料理の足切り開始）");
-  }
-  if (typeof saveGame === "function") saveGame();
+  // 料理の足切りは撤去済み（2026-12-31）。互換のため空実装
 }
 
 // 冒険者が自分で頼む飲み物を決める
@@ -1128,7 +927,6 @@ function pickDrinkForAdventurer(adventurer, dish, cutoffParams) {
 }
 
 // 出ている飲み物が飲めなかったときの、代わりの飲み物
-// 利益は0（いつでも出せる）
 // 度数の理想値が1（ノンアルコール）の冒険者は、ただの水にする
 function getFallbackDrinkName(adventurer) {
   if (getDrinkIdeal(adventurer, "alcohol") === 1) {
@@ -1526,7 +1324,8 @@ function skipDay() {
 
   addLog(day + "日目：新しい朝を迎えました。");
 
-  // 派遣の報告があれば、朝の行動の前に報告ステップを出す
+  // 旧セーブで報告待ちが残っていた場合だけ、朝の行動の前に報告を出す
+  // （通常はそのターンの最後に反映済みなので出ない）
   if (!showDispatchReportStep()) {
     updateStatus();
   }
@@ -1693,6 +1492,7 @@ function openTavern() {
     dispatchResults = null;
     dispatchSelections = null;
     todaysMealLines = [];
+    todaysDispatchReportLines = [];
 
     // 今日の会話・派遣の相手を決める（派遣の準備で選んだ最大3人が
     // そのまま相手になる。選択に不在・未加入の人が混ざっていたら
@@ -1983,8 +1783,8 @@ function nextAdventurer(index) {
 // 派遣先は解放済み地域の発見済み場所からプレイヤーが選ぶ。
 // 機嫌による拒否は撤去した（スタミナ受諾ライン未満の人だけ選べない）。
 // 前回と同じ派遣先は初期選択として繰り返せる。
-// 確定した夜は出発までで、結果は翌朝の報告で判明する
-// （判定は dispatch.js の planDispatch が確定して保持する）。
+// 結果はそのターンの最後、1日の結果で報告される
+// （判定は dispatch.js が確定して保持する）。
 // スタミナは消費した分が残り、1日ごとに回復する。派遣後は到達した
 // 深さで1〜6ターン不在になる。
 
@@ -1993,6 +1793,8 @@ var dispatchSelections = null;
 var dispatchResults = null;
 // その日の食事の記録（派遣組の出発前食事＋全員用食事。派遣画面に出す）
 var todaysMealLines = [];
+// そのターンの最後に反映した派遣報告の行（1日の結果の最後に出す）
+var todaysDispatchReportLines = [];
 
 // 派遣先の選択肢の値を作る／読む
 function dispatchDestinationValue(area, placeIndex) {
@@ -2018,7 +1820,7 @@ function renderDispatchPhase() {
   const confirmButton = document.getElementById("confirmDispatchButton");
   const finishButton = document.getElementById("finishDispatchButton");
 
-  // 確定後は出発の記録だけを出す（結果は翌朝の報告で）
+  // 確定後は出発の記録だけを出す（結果は1日の結果で報告）
   if (Array.isArray(dispatchResults)) {
     if (dispatchResults.length === 0) {
       const note = document.createElement("p");
@@ -2035,7 +1837,7 @@ function renderDispatchPhase() {
           result.area +
           "「" +
           result.placeName +
-          "」の調査へ出発した。報告は明日の朝に届く。"
+          "」の調査へ出発した。報告はこのターンの最後に届く。"
         : result.lines.join("");
       row.appendChild(line);
       list.appendChild(row);
@@ -2350,7 +2152,7 @@ function startDispatchPhase() {
   setTavernClosingStep("dispatch");
 }
 
-// 派遣を確定する（判定は内部で確定して保持し、結果は翌朝の報告で出す）
+// 派遣を確定する（判定は内部で確定して保持し、結果はそのターンの最後に出す）
 // 派遣先が決まった人は出発前に食事を取る（meals.js。1人ずつ処理し、
 // 食糧不足ならスタミナが減って出発する）。その後、派遣組以外へ
 // 全員用食事を一括処理する
@@ -2607,128 +2409,7 @@ function renderExpansion() {
   }
 }
 
-// ===== 旧・一般客（第4段階で撤去。互換のため残すが呼ばれない）=====
-
-// 今の店のキャパ（今の増築段階のキャパ）
-function getGeneralCustomerCapacity() {
-  return getExpansionStageDef().capacity;
-}
-
-// 一般客の人数：評判の10%〜15%の範囲でランダム。ただし店のキャパ（収容上限）を超えない
-// キャパは増築で上がる（getGeneralCustomerCapacity）
-// 係数の目安：評判が平均+4/ターンで伸びると、60ターン目（評判約240）に平均30人＝キャパに届く
-// 最低人数：評判が低くても、0〜GENERAL_CUSTOMER_MIN_FLOOR 人の範囲でランダムな下限が毎日ある
-// 装飾品の generalBonus は、素の人数に加算してから宣伝倍率をかける【仮置き】
-// （＝装飾品は「店の基礎的な集客力」として扱う。適用順：
-//   素の人数（評判＋下限）→ 装飾品の加算 → 市場の宣伝倍率 → キャパで切る）
-// 市場の宣伝の効果中（state.advertising.marketDaysLeft が残っている間）は、
-// 人数が MARKET_ADVERTISE_MULTIPLIER 倍になる【仮置き】。キャパ上限は効果中も効く
-function rollGeneralCustomerCount() {
-  const base = Math.max(0, reputation);
-  const rolled = Math.round(base * (0.1 + Math.random() * 0.05));
-  const floor = Math.floor(Math.random() * (GENERAL_CUSTOMER_MIN_FLOOR + 1));
-
-  let count = Math.max(rolled, floor);
-
-  const decorationBonus =
-    typeof getDecorationEffectValue === "function"
-      ? getDecorationEffectValue("generalBonus")
-      : 0;
-  count += decorationBonus;
-
-  if (state && state.advertising && state.advertising.marketDaysLeft > 0) {
-    count = Math.floor(count * MARKET_ADVERTISE_MULTIPLIER);
-  }
-
-  return Math.min(count, getGeneralCustomerCapacity());
-}
-
-// 一般客の対応：1人につき、メニュー料理と飲み物を注文するかどうか決める
-// （料理・飲み物とも無制限に出せるので、売り切れはない）
-// 料理はメニューごとに判定し、注文確率はその料理の大衆向け度で決まる
-// （GENERAL_CUSTOMER_DISH_CHANCE_BY_POPULARITY【仮置き】）。
-// 複数のメニューが通ったら、売り上げ（利益）の高い1品だけを採用する（2品は食べない）。
-// 飲み物は従来どおり、確率 GENERAL_CUSTOMER_ORDER_CHANCE で判定する。
-// 冒険者同士の出来事の影響（todaysGeneralOrderEffect）：
-//   "down"（険悪な雰囲気）の日は、料理・飲み物とも注文確率が
-//     GENERAL_CUSTOMER_ORDER_CHANCE_DOWN を上限に下がる。
-//   "double"（良い出来事）の日は料理・飲み物それぞれ2回判定する。
-//     飲み物は2回とも当たれば2杯売れる。料理は2回判定しても採用は1品だけ。
-// 金額に倍率はかからない（単価は定価のまま）。売上は冒険者と同じく、
-// その場で所持金とその日の合計に足す。
-// 注文確率の影響を受けた日は、営業結果のまとめにもその旨が出る
-// （buildDaySummary / renderDaySummary）。
-function processGeneralCustomers() {
-  todaysGeneralCustomers = rollGeneralCustomerCount();
-  todaysGeneralOrderCount = 0;
-
-  const effect =
-    typeof todaysGeneralOrderEffect !== "undefined"
-      ? todaysGeneralOrderEffect
-      : null;
-  const drinkChance =
-    effect === "down"
-      ? GENERAL_CUSTOMER_ORDER_CHANCE_DOWN
-      : GENERAL_CUSTOMER_ORDER_CHANCE;
-  const rolls = effect === "double" ? 2 : 1;
-
-  const servedDrinks = getServedDrinks();
-  const menuDishes = getServedDishes();
-
-  for (let i = 0; i < todaysGeneralCustomers; i++) {
-    // 料理：メニューごとに判定し、通った中で一番利益の高い1品を採用する
-    let adoptedDish = null;
-    menuDishes.forEach(function (dish) {
-      normalizeDish(dish);
-      let chance =
-        GENERAL_CUSTOMER_DISH_CHANCE_BY_POPULARITY[dish.popularity];
-      if (typeof chance !== "number") chance = GENERAL_CUSTOMER_ORDER_CHANCE;
-      if (effect === "down") {
-        chance = Math.min(chance, GENERAL_CUSTOMER_ORDER_CHANCE_DOWN);
-      }
-      for (let r = 0; r < rolls; r++) {
-        if (Math.random() < chance) {
-          if (
-            !adoptedDish ||
-            getDishProfit(dish) > getDishProfit(adoptedDish)
-          ) {
-            adoptedDish = dish;
-          }
-          break;
-        }
-      }
-    });
-    if (adoptedDish) {
-      const profit = getDishProfit(adoptedDish);
-      money += profit;
-      todaysSales.dish += profit;
-      todaysSales.total += profit;
-      todaysSales.dishOrders++;
-      todaysGeneralOrderCount++;
-      recordItemSale("dish", adoptedDish, profit);
-    }
-
-    // 飲み物：従来どおり
-    for (let r = 0; r < rolls; r++) {
-      if (servedDrinks.length > 0 && Math.random() < drinkChance) {
-        const drink = pickRandom(servedDrinks);
-        const profit = getDrinkProfit(drink);
-        money += profit;
-        todaysSales.drink += profit;
-        todaysSales.total += profit;
-        todaysSales.drinkOrders++;
-        todaysGeneralOrderCount++;
-        recordItemSale("drink", drink, profit);
-        addDrinkServedCount(drink.id, 1);
-      }
-    }
-  }
-
-  if (todaysGeneralCustomers > 0) {
-    updateStatus();
-    if (typeof saveGame === "function") saveGame();
-  }
-}
+// ===== 旧・一般客（第4段階で撤去。関数は2026-12-31に削除）=====
 
 // ===== 旧・日次評判（第4段階で撤去。互換のため残すが呼ばれない）=====
 // 旧仕様：営業終了時の精算で、3条件をそれぞれ満たしたら評判+1（1日最大+3）。
@@ -2838,25 +2519,31 @@ function settleDailyReputation() {
 }
 
 // ===== 1日の結果 =====
-// 収支・支援効果（support.js の清算行）と食事の記録（todaysMealLines）、
-// 派遣の出発記録を出す。売上表・一般客・営業由来の日次評判は出さない
-// （第4段階で撤去）。
+// 食事の記録（todaysMealLines）・支援効果・収支（support.js の清算行）の
+// あとに、派遣の報告（todaysDispatchReportLines）を出す
+// （2026-12-31。旧は翌朝の報告ステップ）。追加のクリックは増やさず、
+// 同じ画面で「次の日へ」だけにする。売上表・一般客・営業由来の
+// 日次評判は出さない（第4段階で撤去）。
 
-// 派遣の出発記録を1行ずつ返す
+// 派遣の報告を1行ずつ返す（反映済みの報告行。断られた分も含む）
 function getDispatchResultSummaryLines() {
-  if (!Array.isArray(dispatchResults) || dispatchResults.length === 0) {
+  const lines = [];
+  if (
+    Array.isArray(todaysDispatchReportLines) &&
+    todaysDispatchReportLines.length > 0
+  ) {
+    todaysDispatchReportLines.forEach(function (line) {
+      lines.push(line);
+    });
+  }
+  // 派遣を断られた人の記録（報告待ちには入らないのでここで足す）
+  (dispatchResults || []).forEach(function (result) {
+    if (!result.accepted) lines.push((result.lines || []).join(""));
+  });
+  if (lines.length === 0) {
     return ["今日は、誰も派遣しなかった。"];
   }
-  return dispatchResults.map(function (result) {
-    return result.accepted
-      ? result.adventurerName +
-          "は" +
-          result.area +
-          "「" +
-          result.placeName +
-          "」の調査へ出発した。報告は明日の朝に届く。"
-      : (result.lines || []).join("");
-  });
+  return lines;
 }
 
 // 1日の結果のまとめ文を作る（記録用。画面表示は renderDaySummary）
@@ -2869,12 +2556,6 @@ function buildDaySummary() {
     "会話・派遣の相手　" +
       (visitorNames.length > 0 ? visitorNames.join("、") : "（なし）"),
   );
-
-  lines.push("");
-  lines.push("派遣");
-  getDispatchResultSummaryLines().forEach(function (line) {
-    lines.push(line);
-  });
 
   if (Array.isArray(todaysMealLines) && todaysMealLines.length > 0) {
     lines.push("");
@@ -2895,6 +2576,13 @@ function buildDaySummary() {
       });
     }
   }
+
+  // 派遣の報告はターンの最後に置く
+  lines.push("");
+  lines.push("派遣の報告");
+  getDispatchResultSummaryLines().forEach(function (line) {
+    lines.push(line);
+  });
 
   return lines.join("\n");
 }
@@ -3038,6 +2726,25 @@ function showDayResult() {
     // 一般客の精算と営業由来の日次評判は撤去した
     // （processGeneralCustomers／settleDailyReputation は呼ばない）
 
+    // 派遣の報告をそのターンの最後に反映する（2026-12-31。旧は翌朝）。
+    // 食事・支援・収支の清算のあとに置くことで、礼金がその日の収支に
+    // 混ざらず、評価・経験値・調査度・入手物は次のターンから効く。
+    // 反映した報告は pendingDispatchReports から外れて保存されるので、
+    // 結果画面で閉じても二重に反映されない。派遣確定後・結果画面の前に
+    // 閉じた場合は報告待ちのまま保存されており、再開後のそのターンの
+    // 最後に反映される（結果が消えたり二重になったりしない）
+    todaysDispatchReportLines = [];
+    if (typeof applyPendingDispatchReports === "function") {
+      const applied = applyPendingDispatchReports({
+        includeTodayReports: true,
+      });
+      applied.forEach(function (result) {
+        if (typeof formatDispatchResultText === "function") {
+          todaysDispatchReportLines.push(formatDispatchResultText(result));
+        }
+      });
+    }
+
     // 宣伝の効果の残り期間を1日ぶん減らす（morning.js）
     tickAdvertiseEffects();
 
@@ -3108,7 +2815,8 @@ function goToNextDay() {
 
   addLog(day + "日目：新しい朝を迎えました。");
 
-  // 派遣の報告があれば、朝の行動の前に報告ステップを出す
+  // 旧セーブで報告待ちが残っていた場合だけ、朝の行動の前に報告を出す
+  // （通常はそのターンの最後に反映済みなので出ない）
   if (!showDispatchReportStep()) {
     updateStatus();
   }

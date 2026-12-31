@@ -296,8 +296,7 @@ attribute.textContent =
 (master.fixedTag? "／特殊タグ「" + master.fixedTag + "」": "");
 } else {
 attribute.textContent =
-"原料：" + master.type + "／度数" + master.alcohol +
-"／利益" + master.profit + " G";
+"原料：" + master.type + "／度数" + master.alcohol;
 }
 }
 wrapper.appendChild(attribute);

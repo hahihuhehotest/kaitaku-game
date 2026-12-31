@@ -703,7 +703,7 @@ function checkPlaceUnlocks() {
 
 // ===== 出どころ①：派遣調査（dispatch.js から呼ばれる）=====
 // 場所の調査度と、連動する情報度・街道・大型・竜は、
-// dispatch.js が翌朝の報告（applyPendingDispatchReports）で addRegionInfo により加算する。
+// dispatch.js がそのターンの最後の報告（applyPendingDispatchReports）で addRegionInfo により加算する。
 
 // ===== 出どころ②：酒場での情報交換 =====
 // 冒険者ごとに1日1回まで（その日だけの記録。保存しない）。
@@ -865,21 +865,10 @@ function applyMarketRumor() {
   );
 }
 
-// 調査部門の「調査報告を受ける」：お金を払って、ランダムな地方の情報・調査が多めに進む
+// 調査部門の「調査報告を受ける」：無料で、ランダムな地方の情報・調査が
+// 多めに進む（2026-12-31 試遊所見により無料化。旧20,000G）。
 // 竜の情報は REGION_INFO_BUY_DRAGON_CHANCE の確率で当たったときだけ増える。
-// お金が足りなければ何も消費せず、その旨の文章を返す。
 function buyRegionInfo() {
-  if (money < REGION_INFO_BUY_COST) {
-    return (
-      "調査報告を受けるには " +
-      REGION_INFO_BUY_COST +
-      " G が必要ですが、所持金が " +
-      money +
-      " G しかありません。"
-    );
-  }
-
-  money -= REGION_INFO_BUY_COST;
 
   const area = pickRandomUnlockedArea();
 
@@ -899,9 +888,7 @@ function buyRegionInfo() {
   updateStatus();
 
   return (
-    "調査部門で調査報告を受けた（" +
-    REGION_INFO_BUY_COST +
-    " G）。" +
+    "調査部門で調査報告を受けた。" +
     area +
     "の情報が集まった（" +
     formatRegionGainParts(area, gains, applied.placeName) +
