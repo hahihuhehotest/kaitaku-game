@@ -1376,7 +1376,9 @@ function buildShopDishesPanel(container) {
             let line =
               "・" + dish.name +
               "（主材：" + dish.main +
-              "／レア度" + getDishRarity(dish) + "）";
+              "／レア度" + getDishRarity(dish) +
+              "／スタミナ＋" +
+              (ensureRecipeMealFields(dish), dish.staminaPlus) + "）";
             if (Array.isArray(dish.tags) && dish.tags.length > 0) {
               line += "　タグ：" + dish.tags.join("、");
             }

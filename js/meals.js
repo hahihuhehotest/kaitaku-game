@@ -115,6 +115,24 @@ function addMealEffects(a, b) {
   };
 }
 
+// 料理の「スタミナ＋」の範囲（レア度ごと。config【仮置き】）
+function getDishStaminaPlusRange(rarity) {
+  return MEAL_STAMINA_PLUS_BY_RARITY[clampRarity(rarity) - 1];
+}
+
+// レシピ開発時に決まるスタミナ＋（レア度の範囲でランダム）
+function rollDishStaminaPlus(rarity) {
+  const range = getDishStaminaPlusRange(rarity);
+  return range[0] + Math.floor(Math.random() * (range[1] - range[0] + 1));
+}
+
+// 手設定料理・旧セーブの基準値（範囲の真ん中。読み込むたびに
+// 変わらないよう、決定的な値にする）
+function baseDishStaminaPlus(rarity) {
+  const range = getDishStaminaPlusRange(rarity);
+  return Math.floor((range[0] + range[1]) / 2);
+}
+
 // 食事経験値の基準値（ばらつきなし）：消費食糧に比例＋レア度加算
 function calculateMealExpBase(foodCost, rarity) {
   return Math.max(
@@ -158,6 +176,19 @@ function ensureRecipeMealFields(dish) {
       dish.mealEffects[key] = 0;
     }
   });
+  // スタミナ＋（2026-12-31）。無い料理は補う：生成料理は開発時の
+  // 抽選と同じく範囲で決めて保存し、手設定料理は基準値。
+  // 範囲外の値はレア度の範囲に収める
+  const plusRange = getDishStaminaPlusRange(rarity);
+  if (!Number.isInteger(dish.staminaPlus)) {
+    dish.staminaPlus = dish.generated
+      ? rollDishStaminaPlus(rarity)
+      : baseDishStaminaPlus(rarity);
+  }
+  dish.staminaPlus = Math.min(
+    plusRange[1],
+    Math.max(plusRange[0], dish.staminaPlus),
+  );
   return dish;
 }
 
@@ -187,6 +218,8 @@ function recipeMealToText(dish) {
     dish.foodCost +
     "／食事経験値" +
     dish.mealExp +
+    "／スタミナ＋" +
+    dish.staminaPlus +
     (effectsText ? "／" + effectsText : "")
   );
 }
@@ -225,6 +258,47 @@ function getMealAbilityBonus(adventurer) {
   return progress.mealAbilityBonus;
 }
 
+// 料理のスタミナ＋を付ける（2026-12-31 ユーザー指定）。
+// 派遣前の食事でのみ付く一時効果で、その派遣で使えるスタミナ
+// （撤退ラインまでの予算）に加算される。現在スタミナそのものは
+// 増えない。一度派遣されたら消える（dispatch.js の planDispatch が
+// 消費する）。派遣されなかった場合は次の派遣まで残る。
+// すでに付いている場合は、最後に食べた料理の値で上書きする
+// （重ねがけはしない）
+function applyMealStaminaPlus(adventurer, amount) {
+  if (!amount || amount <= 0) return 0;
+  const progress = getAdventurerProgress(adventurer.id);
+  if (!progress) return 0;
+  progress.mealStaminaPlus = amount;
+  progress.mealStaminaPlusDay = day;
+  return progress.mealStaminaPlus;
+}
+
+// 今付いているスタミナ＋（無ければ0）
+function getMealStaminaPlus(adventurer) {
+  const progress =
+    state && isPlainObject(state.adventurerProgress)
+      ? state.adventurerProgress[adventurer.id]
+      : null;
+  if (!progress || !Number.isInteger(progress.mealStaminaPlus)) {
+    return 0;
+  }
+  return Math.max(0, progress.mealStaminaPlus);
+}
+
+// スタミナ＋を消費して消す（派遣が確定したときに呼ぶ）。消えた量を返す
+function consumeMealStaminaPlus(adventurer) {
+  const amount = getMealStaminaPlus(adventurer);
+  if (amount > 0) {
+    const progress = getAdventurerProgress(adventurer.id);
+    if (progress) {
+      progress.mealStaminaPlus = 0;
+      progress.mealStaminaPlusDay = null;
+    }
+  }
+  return amount;
+}
+
 // 食事が取れなかったときのスタミナ減少（上限の10％【仮置き】）。
 // 実際に減った量を返す
 function applyMealShortagePenalty(adventurer) {
@@ -239,7 +313,9 @@ function applyMealShortagePenalty(adventurer) {
 // 適用する。食糧の消費は呼び出し側で行う（派遣組は主材の食糧、
 // 全員用は4種均等割と、消費の仕方が違うため分けてある）。
 // isFavorite：好物として食べたか（スタミナ回復量が増える。既存の料理回復を流用）
-function applyMealEffects(adventurer, dish, isFavorite, expRate) {
+// options.forDispatch：派遣前の食事か。スタミナ＋はこのときだけ付く
+// （全員用食事では付かない）
+function applyMealEffects(adventurer, dish, isFavorite, expRate, options) {
   ensureRecipeMealFields(dish);
   const staminaRecovered = recoverExpeditionStamina(
     adventurer,
@@ -260,6 +336,10 @@ function applyMealEffects(adventurer, dish, isFavorite, expRate) {
     adventurer,
     dish.mealEffects.ability,
   );
+  const staminaPlus =
+    options && options.forDispatch
+      ? applyMealStaminaPlus(adventurer, dish.staminaPlus)
+      : 0;
 
   return {
     ate: true,
@@ -268,18 +348,19 @@ function applyMealEffects(adventurer, dish, isFavorite, expRate) {
     expGain: expResult.gained,
     levelUps: expResult.levelUps || [],
     abilityBonus: abilityBonus,
+    staminaPlus: staminaPlus,
   };
 }
 
 // レシピを1食食べる。主材に対応する食糧を消費し、効果を適用する。
 // 食糧が足りなければ何もせず { ate:false }（派遣組の食事用）
-function eatRecipe(adventurer, dish, isFavorite) {
+function eatRecipe(adventurer, dish, isFavorite, options) {
   ensureRecipeMealFields(dish);
   const resourceKey = getRecipeFoodResourceKey(dish);
   if (!consumeResource(resourceKey, dish.foodCost)) {
     return { ate: false, reason: "shortage", dish: dish };
   }
-  const result = applyMealEffects(adventurer, dish, isFavorite);
+  const result = applyMealEffects(adventurer, dish, isFavorite, 1, options);
   result.resourceKey = resourceKey;
   result.foodCost = dish.foodCost;
   return result;
@@ -314,6 +395,9 @@ function mealResultToText(adventurer, result) {
     "、経験値+" +
     result.expGain +
     (result.abilityBonus > 0 ? "、能力一時+" + result.abilityBonus : "") +
+    (result.staminaPlus > 0
+      ? "、スタミナ＋" + result.staminaPlus + "（この派遣のみ）"
+      : "") +
     "）。";
   (result.levelUps || []).forEach(function (levelUp) {
     text +=
@@ -356,7 +440,9 @@ function processDispatchMeal(adventurer) {
   if (!pick.dish || !pick.evaluation || !pick.evaluation.dishOrdered) {
     return { ate: false, reason: "preference", dish: pick.dish || null };
   }
-  return eatRecipe(adventurer, pick.dish, pick.evaluation.dishFavorite);
+  return eatRecipe(adventurer, pick.dish, pick.evaluation.dishFavorite, {
+    forDispatch: true,
+  });
 }
 
 // ===== 全員用食事 =====

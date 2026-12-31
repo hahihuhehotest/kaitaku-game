@@ -2063,8 +2063,20 @@ function renderDispatchPhase() {
       if (staminaStage >= ABILITY_KNOWLEDGE_MAX_STAGE) {
         const currentStamina = getCurrentExpeditionStamina(adventurer);
         const maxStamina = getMaxExpeditionStamina(adventurer);
+        // すでに付いているスタミナ＋（派遣されずに残った分）も
+        // 見込みに含める。出発前の食事で付く分は、食べる料理が
+        // 確定時に決まるため含めない
+        const staminaPlus =
+          typeof getMealStaminaPlus === "function"
+            ? getMealStaminaPlus(adventurer)
+            : 0;
         const baseText =
-          "残りスタミナ" + currentStamina + "／" + maxStamina + "で、";
+          "残りスタミナ" +
+          currentStamina +
+          "／" +
+          maxStamina +
+          (staminaPlus > 0 ? "（スタミナ＋" + staminaPlus + "付き）" : "") +
+          "で、";
         // 温存する側（ラインが高い）ほど進行は小さく、深く行く側ほど大きい。
         // 見込みはエリア調査度と通過コストを反映した、調査度合計の到達目安
         const shallowReach = estimateDispatchReachSurvey(
@@ -2072,12 +2084,14 @@ function renderDispatchPhase() {
           dest.projectedAreas,
           Math.ceil(maxStamina * retreatRange.max),
           dest.hazardMultiplier,
+          staminaPlus,
         );
         const deepReach = estimateDispatchReachSurvey(
           currentStamina,
           dest.projectedAreas,
           Math.ceil(maxStamina * retreatRange.min),
           dest.hazardMultiplier,
+          staminaPlus,
         );
         estimateText =
           baseText +

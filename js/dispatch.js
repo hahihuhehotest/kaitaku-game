@@ -760,16 +760,20 @@ function getDispatchAreaProgress(areaSurvey, budget, hazardMultiplier) {
 // （報告待ちの分を含む見込み値でもよい。合計の数字でも受け付ける）
 // retreatStamina は撤退ラインで、使えるのは残りからそれを引いた分だけ
 // hazardMultiplier は環境特性の倍率（対策なしで1.5倍【仮置き】。省略時は1）
+// staminaPlus は料理のスタミナ＋（その派遣で使える分への加算。省略時は0）
 function estimateDispatchReachSurvey(
   stamina,
   initialAreas,
   retreatStamina,
   hazardMultiplier,
+  staminaPlus,
 ) {
   const areas = Array.isArray(initialAreas)
     ? normalizePlaceAreas(initialAreas, 0)
     : distributePlaceSurveyToAreas(initialAreas || 0);
-  let budget = Math.max(0, stamina - (retreatStamina || 0));
+  let budget =
+    Math.max(0, stamina - (retreatStamina || 0)) +
+    Math.max(0, staminaPlus || 0);
 
   for (let i = 0; i < DISPATCH_AREA_COUNT; i++) {
     const progress = getDispatchAreaProgress(
@@ -1158,7 +1162,17 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
   const checkpoints = getPlaceCheckpoints(area, placeIndex);
 
   const staminaBefore = getCurrentExpeditionStamina(adventurer);
-  let stamina = staminaBefore;
+  // 料理のスタミナ＋（派遣前の食事で付いた一時効果）。その派遣で
+  // 使えるスタミナ（撤退ラインまでの予算）に加算し、一度派遣されたら
+  // 消える（2026-12-31 ユーザー指定）。現在スタミナそのものは増えず、
+  // 余った分も現在値には戻らない（消費はスタミナ＋から先に引く）
+  const staminaPlus =
+    typeof consumeMealStaminaPlus === "function"
+      ? consumeMealStaminaPlus(adventurer)
+      : 0;
+  let stamina = staminaBefore + staminaPlus;
+  let staminaSpentTotal = 0;
+  let staminaEventDelta = 0;
   // 撤退ライン（行動志向×判断志向で決まる）。残りがここまで減ったら撤退する
   const retreatStamina = getDispatchRetreatStamina(adventurer);
   // 入口からA→B→C→Dの順に進む（2026-12-29指定方式）。
@@ -1170,6 +1184,13 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
   // depth は到達した深さ（0〜100。不在期間の判定に使う）
   let depth = 0;
   const lines = [];
+  if (staminaPlus > 0) {
+    lines.push(
+      "食事のスタミナ＋" +
+        staminaPlus +
+        "が効いて、この派遣で使えるスタミナが増えた。",
+    );
+  }
   const clearedNow = [];
   // 環境特性（暑さ／毒／寒さ）と対策の有無。対策が無ければ
   // スタミナ消費全体に1.5倍【仮置き】が掛かる
@@ -1209,6 +1230,7 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
       hazardMultiplier,
     );
     stamina -= progress.spent;
+    staminaSpentTotal += progress.spent;
     areas[i] += progress.gain;
     areaGains[i] += progress.gain;
     depth = i * DISPATCH_SEGMENT_SIZE + progress.depthInArea;
@@ -1265,7 +1287,9 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
       eventCount++;
       const outcome = rollDispatchEventOutcome();
       if (outcome.stamina) {
+        const staminaBeforeEvent = stamina;
         stamina = Math.max(0, stamina + outcome.stamina);
+        staminaEventDelta += stamina - staminaBeforeEvent;
         lines.push(
           outcome.label +
             "（スタミナ" +
@@ -1301,7 +1325,7 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
     (stamina <= retreatStamina || stoppedForStamina)
   ) {
     lines.push(
-      depth === 0 && staminaBefore <= retreatStamina
+      depth === 0 && staminaBefore + staminaPlus <= retreatStamina
         ? "出発時点でスタミナが少なく、無理をせずすぐに引き返した。"
         : "スタミナの残りが少なくなったので、無理をせず撤退した。",
     );
@@ -1402,8 +1426,14 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
   advProgress.awayUntilDay = day + absenceTurns;
 
   // スタミナの消費を確定する（残りは持続し、ターンごとに回復する。
-  // 道中イベントで増えた分も上限を超えない）
-  const staminaAfter = setCurrentExpeditionStamina(adventurer, stamina);
+  // 道中イベントで増えた分も上限を超えない）。
+  // スタミナ＋は消費から先に引かれ、余っても現在値には戻らない：
+  // 現在値の残り＝min(出発時, 出発時＋スタミナ＋−消費合計)＋イベント増減
+  const staminaAfter = setCurrentExpeditionStamina(
+    adventurer,
+    Math.min(staminaBefore, staminaBefore + staminaPlus - staminaSpentTotal) +
+      staminaEventDelta,
+  );
 
   // 前回の派遣先として記録（繰り返し導線用）
   if (!isPlainObject(state.lastDispatchByAdventurer)) {
@@ -1450,6 +1480,7 @@ function planDispatch(adventurer, area, placeIndex, adventurerIndex) {
     retreatStamina: retreatStamina,
     staminaBefore: staminaBefore,
     staminaAfter: staminaAfter,
+    staminaPlus: staminaPlus,
     regionGains: {
       info: infoGain,
       road: roadGain,

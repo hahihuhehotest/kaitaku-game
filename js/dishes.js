@@ -300,6 +300,8 @@ function generateDish(ingredient, seasoning) {
     mealEffectFromItem(ingredient),
     mealEffectFromItem(seasoning),
   );
+  // スタミナ＋はレア度の範囲で開発時に決まる（meals.js / config【仮置き】）
+  dish.staminaPlus = rollDishStaminaPlus(dish.rarity);
 
 
   return {
@@ -514,6 +516,7 @@ const DISH_TABLE_COLUMNS = [
   { key: "cooking", label: "調理法" },
   { key: "style", label: "スタンス" },
   { key: "rarity", label: "レア度" },
+  { key: "staminaPlus", label: "スタミナ＋" },
   { key: "tags", label: "特殊タグ" },
 ];
 
@@ -533,6 +536,10 @@ function filterDishesForTable(owned) {
 // 名前とタグは文字列で比べる
 function getDishTableSortValue(dish, key) {
   if (key === "rarity") return getDishRarity(dish);
+  if (key === "staminaPlus") {
+    ensureRecipeMealFields(dish);
+    return dish.staminaPlus;
+  }
   if (validDishValues[key]) {
     const index = validDishValues[key].indexOf(dish[key]);
     return index === -1 ? 99 : index;
@@ -669,6 +676,8 @@ function createSelectedDishSummary(owned, slots) {
         dish.style +
         "／レア度" +
         getDishRarity(dish) +
+        "／スタミナ＋" +
+        (ensureRecipeMealFields(dish), dish.staminaPlus) +
         (Array.isArray(dish.tags) && dish.tags.length > 0
           ? "／" + dish.tags.join("、")
           : "");
@@ -831,6 +840,7 @@ function renderDishSelect() {
       cooking: dish.cooking,
       style: dish.style,
       rarity: getDishRarity(dish),
+      staminaPlus: (ensureRecipeMealFields(dish), dish.staminaPlus),
       tags:
         Array.isArray(dish.tags) && dish.tags.length > 0
           ? dish.tags.join("、")
@@ -875,6 +885,9 @@ function dishToText(dish) {
     "\n" +
     "レア度：" +
     getDishRarity(dish) +
+    "\n" +
+    "スタミナ＋：" +
+    (ensureRecipeMealFields(dish), dish.staminaPlus) +
     (Array.isArray(dish.tags) && dish.tags.length > 0
       ? "\n" + "特殊タグ：" + dish.tags.join("、")
       : "")
@@ -920,6 +933,8 @@ function renderOwnedDishList() {
               d.name +
               "（レア度" +
               getDishRarity(d) +
+              "／スタミナ＋" +
+              (ensureRecipeMealFields(d), d.staminaPlus) +
               "）"
             );
           })
@@ -1034,6 +1049,11 @@ function startDishChoice(existing, result) {
       label: "レア度",
       oldValue: getDishRarity(existing),
       newValue: getDishRarity(result.dish),
+    },
+    {
+      label: "スタミナ＋",
+      oldValue: (ensureRecipeMealFields(existing), existing.staminaPlus),
+      newValue: (ensureRecipeMealFields(result.dish), result.dish.staminaPlus),
     },
     {
       label: "特殊タグ",
